@@ -11,14 +11,14 @@ export function setupLights(changed) {
   const near = (e, i) => { if (!e.clientX && !e.clientY) return i; let best = i, d = 1e9; hits.forEach((h, k) => { if (h.hidden) return; const r = h.getBoundingClientRect(), q = Math.hypot(r.x + r.width / 2 - e.clientX, r.y + r.height / 2 - e.clientY); if (q < d) { d = q; best = k } }); return best }
   function show(i) {
     const list = all(), n = list[i]; pick = n ? i : -1
-    quote.replaceChildren(...(n ? [el('p', { textContent: n.note }), el('cite', { textContent: n.mine ? 'You. Only you can see this one until I add it.' : n.name || 'Someone' })] : []))
+    quote.replaceChildren(...(n ? [el('p', { textContent: n.note }), el('cite', { textContent: n.mine ? 'You. Only you can see this one for now.' : n.name || 'Someone' })] : []))
     hits.forEach((h, k) => h.setAttribute('aria-pressed', String(k === pick))); changed()
   }
   function draw() {
     const list = all(); hits.length = 0
     box.replaceChildren(...list.map((n, i) => { const b = el('button', { type: 'button', onclick: e => { const k = near(e, i); show(k === pick ? -1 : k) } }); b.setAttribute('aria-label', n.mine ? 'Your light' : `Light from ${n.name || 'someone'}`); hits.push(b); return b }))
     $('#notes').replaceChildren(...list.map(n => el('li', {}, el('p', { textContent: n.note }), el('cite', { textContent: n.mine ? 'You' : n.name }))))
-    $('#lightline').textContent = countLine(notes.length)
+    $('#lightline').textContent = !notes.length && list.length ? "One light so far, and it's yours." : countLine(list.length, !root.classList.contains('no3d'))
     show(-1)
   }
   draw()
@@ -30,10 +30,10 @@ export function setupLights(changed) {
     const via = e.submitter?.dataset.via || 'whatsapp', [n] = readNotes([{ note: $('#lnote').value, name: $('#lname').value }])
     if (!n) { say('#lightstatus', 'Write a few words first.', true); $('#lnote').focus(); return }
     try { localStorage.mylight = JSON.stringify(n) } catch {}
-    openChat(via, lightText(n)); draw(); show(all().length - 1); say('#lightstatus', `${after(via)} Your light is on, but only you can see it. I read it first, then add it for everyone.`)
+    openChat(via, lightText(n)); draw(); show(all().length - 1); say('#lightstatus', `${after(via)} Your light is on, but only you can see it. I read it first. If I add it, everyone can.`)
   })
   return {
-    count: () => all().length, pick: () => pick,
+    draw, count: () => all().length, pick: () => pick,
     // the list is only fetched when the lot is near
     load() { if (asked) return; asked = true; fetch(`${import.meta.env.BASE_URL}notes.json`, { cache: 'no-cache' }).then(r => (r.ok ? r.json() : [])).then(j => { notes = readNotes(j); draw() }).catch(() => {}) },
     // runs with every picture the 3D draws, so the tap spots stay on the lights while the camera moves

@@ -47,8 +47,8 @@ export function lookOf(kind, words = '') {
   if (/heavy/i.test(words)) { rain = Math.min(1, rain * 1.4); snow = Math.min(1, snow * 1.3) }
   return { rain, wet, snow, grey }
 }
-export function sentence(temp, kind, night = false) {
-  const t = Number.isFinite(temp) ? `${Math.round(temp) || 0}°` : '', k = kind === 'clear' ? (night ? 'clear' : 'sunny') : SAY[kind] || ''
+export function sentence(temp, kind, night = false, words = '') {
+  const t = Number.isFinite(temp) ? `${Math.round(temp) || 0}°` : '', k = kind === 'clear' ? (night ? 'clear' : 'sunny') : /smoke/i.test(words) ? 'smoky' : /haze/i.test(words) ? 'hazy' : /mainly (sunny|clear)/i.test(words) ? (night ? 'mostly clear' : 'mostly sunny') : SAY[kind] || ''
   return t && k ? `It's ${t} and ${k} in Vancouver.` : t ? `It's ${t} in Vancouver.` : k ? `It's ${k} in Vancouver.` : ''
 }
 
@@ -66,7 +66,7 @@ export function outside(feed, now = new Date(), search = '') {
   const q = new URLSearchParams(search), sun = feed?.rise ? feed : sunTimes(now); let kind = feed?.kind || '', words = feed?.words || '', temp = feed ? feed.temp : NaN, day = dayAt(now, sun.rise, sun.set), forced = false
   if (LOOK[q.get('weather')]) { kind = q.get('weather'); words = ''; forced = true }
   if (q.get('time') && Number.isFinite(+q.get('time'))) { const s = sunTimes(now), h = clamp(+q.get('time'), 0, 24), local = d => { const [a, b] = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Vancouver', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(d).split(':'); return +a + b / 60 }; day = dayAt(h * 36e5, local(s.rise) * 36e5, local(s.set) * 36e5); forced = true }
-  return { ...lookOf(kind, words), day, kind, line: forced ? '' : sentence(temp, kind, day > 0.45) }
+  return { ...lookOf(kind, words), day, kind, line: forced ? '' : sentence(temp, kind, day > 0.45, words) }
 }
 
 export async function getFeed(wait = 4500) {

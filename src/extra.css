@@ -112,3 +112,7 @@ a.part:focus-visible{outline-offset:-8px}
 @media(orientation:landscape) and (max-height:500px){.game3d,.parkpage #scene{min-height:0}.hud{top:64px}.clock{font-size:52px}.sub .pcard{gap:8px;padding-bottom:20px}.sub .pcard .lead{font-size:22px;max-width:none}.sub .pcard .row{margin-top:4px}.pedals button{height:78px}.pedals .goer{height:96px}.wheel{width:112px;height:112px}.sub .pcard h1,.pcard .won{font-size:56px}.lstage{gap:30px}}
 .menu nav a{font-size:min(clamp(32px,10vw,76px),6.6svh)}
 @media(prefers-reduced-motion:reduce){.push.ready{animation:none}}
+
+/* ---- the full check, Dec 29 ---- */
+footer .legal{font-size:17px;line-height:1.45}
+#found:not(:empty){margin-top:14px}

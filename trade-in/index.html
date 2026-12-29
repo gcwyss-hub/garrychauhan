@@ -14,8 +14,8 @@
     <h2>Do it or skip it?</h2>
     <p class="lead">Your appraisal is tomorrow. What do you do tonight?</p>
     <div class="quiz" id="quiz">
-      <p class="count" id="qcount"></p>
-      <p class="ask" id="qask" tabindex="-1"></p>
+      <p class="count" id="qcount">1 of 8</p>
+      <p class="ask" id="qask" tabindex="-1">Wash it and vacuum it</p>
       <div class="row" id="qbuttons"><button type="button" class="btn" data-a="1">Do it</button><button type="button" class="btn clear" data-a="0">Skip it</button></div>
       <p class="answer" id="qanswer" aria-live="polite"></p>
       <button type="button" class="btn" id="qnext" hidden>Next</button>
@@ -60,7 +60,7 @@
     <h2>One more thing: tax</h2>
     <p class="lead">When you trade in at a dealer in BC, you usually pay sales tax only on the difference between the two cars.</p>
     <p>If you sell your car yourself, you pay it on the full price of the next one. Put both ways on paper before you choose.</p>
-    <p class="row"><a class="btn" href="{{r}}#photos">Send photos of my car</a><a class="btn clear" href="{{r}}#book">Book an appraisal</a></p>
+    <p class="row"><a class="btn" href="{{r}}#photos">Send photos of my car</a><a class="btn clear" href="{{r}}?for=appraisal#book">Book an appraisal</a></p>
   </section>
   <!--#next buying,questions-->
 </main>

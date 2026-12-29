@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en-CA">
-<head><!--#head {"title":"Park it | Garry Chauhan","desc":"One empty spot, one Jeep, one clock. Park it, then send your time to a friend.","path":"park/"}--></head>
+<head><!--#head {"title":"Park it | Garry Chauhan","desc":"One empty spot, one Jeep, one clock. Park it, then send your time to a friend.","path":"park/","theme":"#04060d"}--></head>
 <body class="sub parkpage" data-page="park">
 <div class="sky" aria-hidden="true"><i class="night"></i></div>
 <canvas id="scene" aria-hidden="true"></canvas>
@@ -12,7 +12,7 @@
       <div class="pedals"><button type="button" data-gas="-1">Back</button><button type="button" class="goer" data-gas="1">Go</button></div></div>
     <div class="pcard" id="pintro">
       <h1>Park it</h1>
-      <p class="lead" id="phow">Put the Jeep in the yellow spot and stop. The clock starts when you do.</p>
+      <p class="lead" id="phow">Put the Jeep in the yellow spot and stop. The clock starts when you move.</p>
       <p class="touchhow">Drag the wheel to steer. Hold Go or Back. A bump costs 2 seconds.</p>
       <p class="keys">Arrow keys or W A S D. A bump costs 2 seconds.</p>
       <p id="pbest"></p>
@@ -29,7 +29,7 @@
   <section class="band told">
     <h2>Now a real one</h2>
     <p class="lead">Come drive one with me. I'll do the parking if you want.</p>
-    <p class="row"><a class="btn" href="{{r}}#book">Book a test drive</a><a class="btn clear" href="{{r}}play/">Play with the Jeep</a></p>
+    <p class="row"><a class="btn" href="{{r}}?for=drive#book">Book a test drive</a><a class="btn clear" href="{{r}}play/">Play with the Jeep</a></p>
   </section>
   <!--#next play,work-->
 </main>

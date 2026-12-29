@@ -23,10 +23,10 @@ export function bringList(ids = []) {
 }
 export function knowList(ids = []) {
   const has = i => ids.includes(i), out = []
-  if (has('permit')) out.push('Some lenders work with open work permits. They usually want the loan to fit the time you have left on it.')
+  if (has('permit')) out.push('Some lenders work with work permits. They usually want the loan to fit the time you have left on it.')
   if (has('student')) out.push('Income matters here. If you work part time, a co-signer can help.')
   if (has('nocredit')) out.push('No credit is not the same as bad credit. A smaller loan that you pay on time builds it.')
-  if (has('badcredit')) out.push('Paid off and still unpaid are not the same thing to a lender. Fix the unpaid ones first if you can.')
+  if (has('badcredit')) out.push('A debt you paid off and one you still owe are not the same thing to a lender. Pay the open ones first if you can.')
   if (has('cosign')) out.push('Tell your co-signer the truth: one missed payment can hurt both of your scores.')
   if (has('newjob')) out.push('Some lenders want to see a few months at the job. Your letter helps.')
   if (has('own')) out.push('Lenders look at the income on your tax papers, not at what you make in a good month.')

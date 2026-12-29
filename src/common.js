@@ -28,6 +28,7 @@ export const after = via => via === 'sms'
 export function common() {
   if (document.body.classList.contains('sub')) try { sessionStorage.started = 1 } catch {} // the start button is only for people who open the front page first
   $$('[data-dealer]').forEach(e => { e.textContent = config.dealer.name })
+  $$('[data-dealerlegal]').forEach(e => { e.textContent = `${config.dealer.legal}, Dealer #${config.dealer.number}` })
   $$('[data-tel]').forEach(e => { e.textContent = config.phone; e.href = `tel:${config.phoneE164}` })
   $$('[data-tel-href]').forEach(e => { e.href = `tel:${config.phoneE164}` })
 
@@ -67,7 +68,7 @@ export function oweSliders() {
     const w = +worth.value, o = +owed.value, gap = w - o
     $('#worthout').textContent = money(w); $('#owedout').textContent = money(o)
     for (const i of [worth, owed]) i.style.setProperty('--v', `${i.value / i.max * 100}%`)
-    $('#oweresult').textContent = !o ? `Nothing owing. The full ${money(w)} goes toward your next car.`
+    $('#oweresult').textContent = !o && !w ? 'Move the sliders to try it.' : !o ? `Nothing owing. The full ${money(w)} goes toward your next car.`
       : gap > 0 ? `The loan gets paid off and ${money(gap)} is left to put toward your next car.`
       : gap < 0 ? `You'd still owe ${money(-gap)}. It doesn't disappear. You pay it, or it gets added to the next loan.`
       : 'It comes out even. The loan is paid off and you start fresh.'

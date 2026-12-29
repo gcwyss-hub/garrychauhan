@@ -51,6 +51,7 @@ function tellSky() {
   const dark = start.dark()
   scene?.set({ day: dark ? .74 : sky.day, wet: sky.wet, rain: sky.rain, snow: sky.snow, grey: sky.grey, ...(dark ? { lamp: 0 } : {}) })
   if (!scene) dayShown = dark ? .74 : sky.day
+  $('meta[name=theme-color]').content = dark || sky.day > .6 ? '#04060d' : '#005399'
   $('#now').textContent = sky.line; root.classList.toggle('weathered', !dark && (sky.grey > 0 || sky.day > .05))
 }
 const onFrame = api => { if (mode === 'lights') lamps.place(api, lights.getBoundingClientRect().top); if (mode !== 'hero' && mode) return; const d = api.today(); if (Math.abs(d - dayShown) > .002) { dayShown = d; if (mode === 'hero') paintSky(d) } }
@@ -132,10 +133,14 @@ if (matchMedia('(hover:hover) and (pointer:fine)').matches) {
   }, { passive: true })
 }
 
+// a link like #book has to land there even when the page changes height because there is no 3D
+let moved = false; for (const n of ['wheel', 'touchstart', 'pointerdown', 'keydown']) addEventListener(n, () => { moved = true }, { once: true, passive: true })
 const no3d = () => {
+  const to = !moved && performance.getEntriesByType('navigation')[0]?.type === 'navigate' && location.hash.length > 1 && document.getElementById(location.hash.slice(1))
   const keep = $$('main>*,footer').find(e => e.getBoundingClientRect().bottom > innerHeight / 2), y = keep.getBoundingClientRect().top
-  start.skip(); root.classList.add('no3d'); root.classList.remove('ready'); scene = null
-  scrollBy({ top: keep.getBoundingClientRect().top - y, behavior: 'instant' }); ask()
+  start.skip(); root.classList.add('no3d'); root.classList.remove('ready'); scene = null; lamps.draw()
+  if (to) to.scrollIntoView({ behavior: 'instant' }); else scrollBy({ top: keep.getBoundingClientRect().top - y, behavior: 'instant' })
+  ask()
 }
 
 async function start3d() {

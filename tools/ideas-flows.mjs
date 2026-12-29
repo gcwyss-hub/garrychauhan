@@ -87,14 +87,19 @@ const lights = async () => {
   await push(e, '#leave'); await e.click('#lightform [data-via=whatsapp]'); ok('lights: an empty note is stopped', /few words/.test(await e.textContent('#lightstatus')) && !(await e.evaluate(() => window.__opened.length)))
   await e.fill('#lnote', 'Test <b>note</b> & more'); await e.fill('#lname', 'Tester'); await e.click('#lightform [data-via=whatsapp]'); const u = await e.evaluate(() => decodeURIComponent(window.__opened.at(-1) || ''))
   ok('lights: WhatsApp has the note', u.startsWith('https://wa.me/12368634207?text=') && u.includes('Tester') && u.includes('& more'), u); ok('lights: says only you see it', /only you can see it/.test(await e.textContent('#lightstatus')))
-  await e.keyboard.press('Escape'); await e.waitForTimeout(600); ok('lights: yours is on, count stays honest', await e.locator('#hits button').count() === 1 && /No lights yet/.test(await e.textContent('#lightline')) && /Only you/.test(await e.textContent('#lightnote'))); await e.context().close()
+  await e.keyboard.press('Escape'); await e.waitForTimeout(600); ok('lights: yours is on, count stays honest', await e.locator('#hits button').count() === 1 && (await e.textContent('#lightline')) === "One light so far, and it's yours." && /Only you/.test(await e.textContent('#lightnote'))); await e.context().close()
   const p = await visit('', { notes: Array.from({ length: 12 }, (_, i) => ({ name: `Test ${i + 1}`, note: `Test note ${i + 1}` })) }); await to(p); await p.waitForTimeout(2200); const h = p.locator('#hits button:not([hidden])'), n = await h.count(); ok('lights: all twelve are on the lot', n === 12, n)
   let good = 0, last = ''; for (let i = 0; i < n; i++) { const r = await h.nth(i).boundingBox(), x = r.x + r.width / 2, y = r.y + r.height / 2, hit = await p.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('#hits button'), [x, y]); if (hit) { await p.mouse.click(x, y); last = await p.textContent('#lightnote'); if (last.startsWith(`Test note ${i + 1}Test`)) good++ } }
   ok('lights: every one can be tapped', good === n, `${good} of ${n}`); ok('lights: the note is shown', /Test note \d+Test \d+/.test(last), last); await p.context().close()
 }
+// A phone set to show pages at 75% counts as 587 wide. His face has to stay on it while the words come up.
+const hi = async () => { if (!phone) return
+  const p = await visit(''); for (const [width, height] of [[587, 985], [390, 664], [360, 560]]) { await p.setViewportSize({ width, height }); await p.waitForTimeout(500)
+    const r = await p.evaluate(() => { const h = document.querySelector('#about h2'), f = document.querySelector('#about figure'); scrollTo({ top: h.getBoundingClientRect().top + scrollY - f.offsetHeight * .55, behavior: 'instant' }); const a = f.getBoundingClientRect(), t = h.getBoundingClientRect(); return { photo: Math.round(a.top), title: Math.round(t.top), face: Math.round(a.top + a.height * .36), wide: document.documentElement.scrollWidth - innerWidth } })
+    ok(`hi: his face stays on the screen at ${width}`, r.photo >= -1 && r.title > r.face && r.wide <= 0, JSON.stringify(r)) } await p.context().close() }
 const calm = async () => { const p = await visit('', { calm: true, started: false }); await p.waitForTimeout(500); ok('calm: no dark start for people who asked for less motion', !(await has(p, 'dim')) && await seen(p, '.name')); await p.context().close() }
 
 const run = f => f().catch(e => ok(f.name, false, e.message.slice(0, 300)))
-const lanes = [[parkit], [engine, quiet, calm], [apart, weather, rub, lights]].map(l => l.filter(f => !only || only.split(',').includes(f.name)))
+const lanes = [[parkit], [engine, quiet, calm, hi], [apart, weather, rub, lights]].map(l => l.filter(f => !only || only.split(',').includes(f.name)))
 await Promise.all(lanes.map(async l => { for (const f of l) await run(f) }))
 console.log(bad ? `${bad} FAILED` : 'all ok'); await b.close(); process.exit(bad ? 1 : 0)

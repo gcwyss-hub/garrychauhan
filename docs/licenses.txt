@@ -20,7 +20,7 @@ Changed: colours, made smaller for the web.
 
 WEATHER
 Data source: Environment and Climate Change Canada, https://api.weather.gc.ca
-Environment and Climate Change Canada Data Servers End-use Licence, https://eccc-msc.github.io/open-data/licence/readme_en/
+Environment and Climate Change Canada Data Services End-use Licence, https://eccc-msc.github.io/open-data/en/licence/
 
 3D CAR IN THE "RUB IT" CLIP
 "Honda civic" by Aldios, https://sketchfab.com/3d-models/honda-civic-ff844e296f214e709c0d0691d031c68b

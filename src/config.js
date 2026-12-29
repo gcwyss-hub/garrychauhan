@@ -10,6 +10,9 @@ export const config = {
   dealer: {
     name: 'Marine Chrysler',
     fullName: 'Marine Chrysler Dodge Jeep Ram',
+    // The registered name and dealer number (BC's public dealer register). They have to be on anything that advertises cars.
+    legal: 'Marine Chrysler Dodge Jeep Ltd.',
+    number: '9121',
     street: '450 SE Marine Dr',
     city: 'Vancouver, BC V5X 4V2',
     maps: 'https://www.google.com/maps/search/?api=1&query=Marine+Chrysler+Dodge+Jeep+Ram+450+SE+Marine+Dr+Vancouver',

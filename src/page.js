@@ -1,6 +1,6 @@
 import { $, $$, root, common, oweSliders, el, say, openChat, after } from './common.js'
 import { config } from './config.js'
-import { BLANKS, words, needSentence, firstIdea } from './lib/match.js'
+import { BLANKS, FIRST, words, needSentence, firstIdea } from './lib/match.js'
 import { SITUATIONS, bringList, knowList, situationSentence } from './lib/bring.js'
 import { findText, situationText, techText, questionText } from './lib/messages.js'
 
@@ -26,13 +26,12 @@ const toggles = (box, list, onChange, many = true) => {
 
 const pages = {
   find() {
-    const a = Object.fromEntries(Object.keys(BLANKS).map(k => [k, BLANKS[k][0][0]]))
-    Object.assign(a, { use: 'work', seats: '2', trade: 'no', when: 'look' })
+    const a = { ...FIRST }
     const draw = () => $('#idea').replaceChildren(...firstIdea(a).map(t => el('p', { textContent: t })))
     // The yellow words can wrap onto two lines, so each line gets its own invisible menu on top of it.
     const line = $('#madlib'), picks = $$('[data-blank]').map(slot => {
       const key = slot.dataset.blank, shown = el('span', { className: 'blank', textContent: words(key, a[key]) }), menus = []
-      shown.setAttribute('aria-hidden', 'true'); slot.className = 'pick'; slot.append(shown)
+      shown.setAttribute('aria-hidden', 'true'); slot.className = 'pick'; slot.replaceChildren(shown)
       const add = () => {
         const pick = el('select', {}, ...BLANKS[key].map(([id, label]) => el('option', { value: id, textContent: label.replace(/,$/, ''), selected: id === a[key] })))
         if (menus.length) { pick.tabIndex = -1; pick.setAttribute('aria-hidden', 'true') } else pick.setAttribute('aria-label', slot.dataset.name)
@@ -125,7 +124,7 @@ const pages = {
 
   questions() {
     const box = $('#search'), all = $$('.qlist details'), groups = $$('.qgroup')
-    const plain = s => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9 ]+/g, '')
+    const plain = s => s.toLowerCase().normalize('NFD').replace(/-/g, ' ').replace(/license/g, 'licence').replace(/tyre/g, 'tire').replace(/\bco ?sign/g, 'cosign').replace(/\btrade ?ins?\b/g, 'trade in').replace(/[^a-z0-9 ]+/g, '')
     const texts = all.map(d => plain(d.textContent))
     const SMALL = new Set('a an and are be can car do does for from have how i if in is it its me my of on or should the to we what when will with you your'.split(' '))
     box.addEventListener('input', () => {

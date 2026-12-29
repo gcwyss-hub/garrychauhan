@@ -1,6 +1,6 @@
 import { config } from './config.js'
 import { vancouverNow, nextDays, isOpenNow, hoursTable } from './lib/hours.js'
-import { bookingText, questionText, appraisalText, techText, whatsappLink, smsLink } from './lib/messages.js'
+import { bookingText, questionText, appraisalText, whatsappLink, smsLink } from './lib/messages.js'
 import { prepPhoto, toFile } from './lib/photos.js'
 import { canShareFiles, shareFiles, sendToInbox } from './lib/send.js'
 
@@ -19,8 +19,6 @@ export function setupForms({ onAngle }) {
   const names = $$('[data-name]')
   names.forEach(i => i.addEventListener('input', () => names.forEach(o => { if (o !== i) o.value = i.value })))
   const name = () => names[0].value.trim()
-
-  $('#techlink').href = whatsappLink(config.whatsapp, techText({}))
 
   /* ask */
   $('#faq').append(...FAQ.filter(f => f.home).map(({ q, a }) => el('details', {}, el('summary', { textContent: q }), el('p', { textContent: a }))))
@@ -41,7 +39,9 @@ export function setupForms({ onAngle }) {
 /* ---------- booking ---------- */
 function booking(name) {
   const REASONS = ['See a car', 'Test drive', 'Trade-in appraisal', 'Just talk it over', 'Website or video edit']
-  const pick = { reason: REASONS[0], day: null, slot: null }
+  // a link from another page can say what the visit is for: ?for=drive#book
+  const FOR = { drive: 1, appraisal: 2, talk: 3, site: 4 }, first = FOR[new URLSearchParams(location.search).get('for')] || 0
+  const pick = { reason: REASONS[first], day: null, slot: null }
   let days = []
   const { hours } = config.dealer
 
@@ -50,7 +50,7 @@ function booking(name) {
 
   const reasons = $('#reasons')
   reasons.append(...REASONS.map(r => el('button', { type: 'button', textContent: r, onclick(e) { pick.reason = r; pressed(reasons, e.currentTarget); summary() } })))
-  pressed(reasons, reasons.firstChild)
+  pressed(reasons, reasons.children[first])
 
   const dayText = d => d.today ? 'today' : d.tomorrow ? 'tomorrow' : `${d.label} ${d.month} ${d.num}`
   function summary() {
@@ -60,7 +60,7 @@ function booking(name) {
   }
   function drawTimes() {
     const box = $('#times')
-    $('#timelegend').textContent = `Time ${pick.day.today ? 'today' : pick.day.tomorrow ? 'tomorrow' : `on ${pick.day.label}`}`
+    $('#timelegend').textContent = `Time ${pick.day.today ? 'today' : pick.day.tomorrow ? 'tomorrow' : `on ${pick.day.label}`}${(config.dealer.holidays || []).includes(pick.day.key) ? ". That's a holiday, so wait for my reply before you come." : ''}`
     box.replaceChildren(...pick.day.slots.map(s => el('button', { type: 'button', textContent: s.label, onclick(e) { pick.slot = s; pressed(box, e.currentTarget); summary() } })))
     pressed(box, [...box.children][pick.day.slots.findIndex(s => s.key === pick.slot?.key)])
   }

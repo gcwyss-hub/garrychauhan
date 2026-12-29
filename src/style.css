@@ -200,7 +200,7 @@ footer{position:relative;z-index:2;background:var(--night);padding:90px var(--gu
 .big{white-space:nowrap;font:400 clamp(46px,14.6vw,230px)/1 var(--disp);transform:skewX(-8deg);transform-origin:0 100%}
 .big a{display:inline-block;text-decoration:none}
 footer .links{position:relative;z-index:1}
-footer .fine{max-width:46em}
+footer .fine,footer .legal{max-width:46em}
 
 .dock{position:fixed;z-index:20;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:6px;border-radius:99px;background:#1c2638;transform:translateY(150%);transition:transform .45s cubic-bezier(.2,.8,.2,1);visibility:hidden}
 .dock.up{transform:none;visibility:visible}
@@ -214,7 +214,7 @@ footer .fine{max-width:46em}
 .no3d .drive{height:auto;background:linear-gradient(180deg,rgba(6,10,20,0) 48%,rgba(6,10,20,.94) 70%),url(/img/hero-photo.webp) 50% 100%/cover;z-index:2}
 .no3d .stage{position:relative;height:auto;padding:calc(var(--lvh)*.82) var(--gut) 90px;display:grid;gap:44px}
 .no3d .step{position:static;opacity:1;visibility:visible;transform:none}
-.no3d .step.dusky{display:none}
+.no3d .like{display:none}
 .no3d .photos .hint{display:none}
 
 @media(min-width:700px){
@@ -276,6 +276,17 @@ footer .fine{max-width:46em}
 /* phones: the name keeps clear of the trees and the building, also in the short window inside Instagram */
 @media(max-width:899px){.name{font-size:min(28.4vw,13.2svh);padding-top:calc(max(14px,env(safe-area-inset-top)) + 1.6svh)}}
 @media(min-width:600px) and (max-width:899px) and (min-height:900px){.name{font-size:min(28.4vw,18svh)}}
+/* phones: his face stays on screen while the words come up over the photo, and the blue fades instead of cutting */
+@media(max-width:899px) and (orientation:portrait){
+  .about{display:block;position:relative}
+  .about figure{position:sticky;top:0}
+  .about .words{position:relative;max-width:none;margin-top:-34vw;padding-top:16vw}
+  .about .words::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(0,83,153,0),rgba(0,83,153,.62) 13vw,rgba(0,83,153,.94) 25vw,var(--deep) 34vw)}
+  .about .words{z-index:1}
+  .about h2{margin-top:0}
+  .about .words>p{max-width:36em}
+  .drive::before{content:'';position:absolute;inset:0 0 auto;height:30vh;background:linear-gradient(180deg,var(--deep),rgba(0,83,153,.97) 9%,rgba(0,83,153,.86) 24%,rgba(0,83,153,.5) 52%,rgba(0,83,153,.14) 80%,rgba(0,83,153,0))}
+}
 @media(max-width:374px){.herocopy .btn{padding-inline:18px}}
 @media(max-height:620px) and (max-width:899px){.herocopy p{font-size:21px}}
 @media(orientation:landscape) and (max-height:500px){

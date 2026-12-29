@@ -1,14 +1,16 @@
-// The parts every page shares, filled in when the site is built. In a page: <!--#head {...}-->, <!--#top-->, <!--#foot-->, <!--#tiles-->, <!--#next a,b-->, <!--#faq-->
+// The parts every page shares, filled in when the site is built. In a page: <!--#head {...}-->, <!--#top-->, <!--#foot-->, <!--#tiles-->, <!--#next a,b-->, <!--#faq-->, <!--#idea-->, <!--#bring-->
 import { PAGES, PARTS } from './src/lib/pages.js'
 import { FAQ, GROUPS } from './src/lib/faq.js'
+import { BLANKS, FIRST, words, firstIdea } from './src/lib/match.js'
+import { bringList } from './src/lib/bring.js'
 const SITE = 'https://gcwyss-hub.github.io/garrychauhan/'
 const esc = s => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
 
-const head = ({ title, desc, path }) => `<meta charset="utf-8">
+const head = ({ title, desc, path, theme = '#005399' }) => `<meta charset="utf-8">
 <title>${esc(title)}</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="${esc(desc)}">
-<meta name="theme-color" content="#005399">
+<meta name="theme-color" content="${theme}">
 <link rel="icon" href="/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="canonical" href="${SITE}${path}">
@@ -55,7 +57,7 @@ const next = (r, ids) => `<section class="nextup" aria-label="More pages"><div c
 const foot = r => `<footer>
   <p class="big"><a href="tel:+12368634207" data-tel>236-863-4207</a></p>
   <p class="links"><a href="https://wa.me/12368634207" target="_blank" rel="noopener">WhatsApp</a><a href="https://www.instagram.com/garrychauhann/" target="_blank" rel="noopener">Instagram</a><a href="${r}#book">Book a visit</a></p>
-  <p class="fine">This is my personal site, not the official <span data-dealer>Marine Chrysler</span> website.</p>
+  <p class="legal">I sell cars for <span data-dealerlegal>Marine Chrysler Dodge Jeep Ltd., Dealer #9121</span>. This is my personal site, not the official dealership website.</p>
   <p class="fine">3D Jeep: <a href="https://sketchfab.com/3d-models/jeep-compass-2022-lowpoly-e4087350c4d84d8391de09b405c96488" target="_blank" rel="noopener">"Jeep Compass 2022 Lowpoly" by Davidson</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, changed by me. <a href="${r}licenses.txt">All credits and licences</a>.</p>
 </footer>
 ${dock(r)}
@@ -77,6 +79,9 @@ export function siteParts() {
         .replace(/<!--#next ([\w,\- ]+)-->/, (_, ids) => next(r, ids))
         .replace('<!--#foot-->', () => foot(r))
         .replace('<!--#faq-->', faq)
+        .replace('<!--#idea-->', () => firstIdea(FIRST).map(t => `<p>${esc(t)}</p>`).join(''))
+        .replace('<!--#bring-->', () => bringList().map(t => `<li>${esc(t)}</li>`).join(''))
+        .replace(/(<span data-blank="(\w+)"[^>]*>)<\/span>/g, (_, tag, k) => `${tag}<span class="blank">${esc(words(k, FIRST[k]))}</span></span>`)
         .replaceAll('{{r}}', r)
     } },
   }
