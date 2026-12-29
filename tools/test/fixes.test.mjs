@@ -32,3 +32,8 @@ test('the first idea fits the words that were picked', () => {
   assert.doesNotMatch(all({ kind: 'van', seats: '1' }), /car seats|stroller/i); assert.doesNotMatch(all({ age: 'used', kind: 'ev' }), /cold start/i)
 })
 test('kilometres keep their thousands', () => { for (const km of ['84,500', '84 500', '84500']) assert.match(appraisalText({ car: '2018 Compass', km }), /84,?\s?500/, km) })
+test('January 1: open, but the hours are not promised', async () => {
+  const { openLine } = await import('../../src/lib/hours.js'), { config } = await import('../../src/config.js'), at = s => openLine(config.dealer, new Date(s + '-08:00')), shut = s => openLine({ ...config.dealer, openHolidays: [] }, new Date(s + '-08:00'))
+  assert.match(at('2026-12-31T21:00:00'), /^Open tomorrow, but/); assert.match(at('2027-01-01T08:00:00'), /^Open today, but/); assert.match(at('2027-01-01T12:00:00'), /^Open today, but/); assert.equal(at('2027-01-01T21:00:00'), 'Opens tomorrow at 9 am')
+  assert.match(at('2026-12-31T12:00:00'), /^Open now until/); assert.match(at('2027-02-15T12:00:00'), /^Holiday today/); assert.match(shut('2027-01-01T12:00:00'), /^Holiday today/); assert.match(shut('2026-12-31T21:00:00'), /^Holiday tomorrow/)
+})

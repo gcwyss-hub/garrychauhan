@@ -1,5 +1,5 @@
 import { config } from './config.js'
-import { vancouverNow, nextDays, isOpenNow, hoursTable } from './lib/hours.js'
+import { vancouverNow, nextDays, hoursTable, openLine } from './lib/hours.js'
 import { bookingText, questionText, appraisalText, whatsappLink, smsLink } from './lib/messages.js'
 import { prepPhoto, toFile } from './lib/photos.js'
 import { canShareFiles, shareFiles, sendToInbox } from './lib/send.js'
@@ -62,17 +62,9 @@ function booking(name) {
   }
   function drawTimes() {
     const box = $('#times')
-    $('#timelegend').textContent = `Time ${pick.day.today ? 'today' : pick.day.tomorrow ? 'tomorrow' : `on ${pick.day.label}`}${(config.dealer.holidays || []).includes(pick.day.key) ? ". That's a holiday, so wait for my reply before you come." : ''}`
+    $('#timelegend').textContent = `Time ${pick.day.today ? 'today' : pick.day.tomorrow ? 'tomorrow' : `on ${pick.day.label}`}${(config.dealer.holidays || []).includes(pick.day.key) ? (config.dealer.openHolidays || []).includes(pick.day.key) ? ". We're open, but the hours can be shorter, so wait for my reply before you come." : ". That's a holiday, so wait for my reply before you come." : ''}`
     box.replaceChildren(...pick.day.slots.map(s => el('button', { type: 'button', textContent: s.label, onclick(e) { pick.slot = s; pressed(box, e.currentTarget); summary() } })))
     pressed(box, [...box.children][pick.day.slots.findIndex(s => s.key === pick.slot?.key)])
-  }
-  // The normal hours may be wrong on a holiday, so don't promise "open now".
-  const dayKey = ms => { const n = vancouverNow(new Date(ms)); return [n.y, n.m, n.d].map(x => String(x).padStart(2, '0')).join('-') }
-  function openText() {
-    const off = config.dealer.holidays || [], at = Date.now(), open = isOpenNow(hours)
-    if (off.includes(dayKey(at))) return 'Holiday today. Message me before you come.'
-    if (open.text.startsWith('Opens tomorrow') && off.includes(dayKey(at + 864e5))) return 'Holiday tomorrow. Message me before you come.'
-    return open.text
   }
   function drawDays() {
     const box = $('#days')
@@ -87,7 +79,7 @@ function booking(name) {
     }, el('span', { textContent: d.today ? 'Today' : d.label }), el('b', { textContent: d.num }), el('span', { textContent: d.month }))))
     pressed(box, box.children[days.indexOf(pick.day)])
     drawTimes(); summary()
-    $('#opennow').textContent = openText()
+    $('#opennow').textContent = openLine(config.dealer)
   }
   drawDays()
   // A page left open overnight must not offer yesterday.

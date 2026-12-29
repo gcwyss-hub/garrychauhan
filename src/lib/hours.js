@@ -123,3 +123,12 @@ export function hoursTable(hours) {
     return { days: list.length === 1 ? a : list.length === 2 ? `${a} and ${b}` : `${a} to ${b}`, text }
   })
 }
+
+const keyOf = (now, plus = 0) => { const n = vancouverNow(new Date(+now + plus)); return [n.y, n.m, n.d].map(x => String(x).padStart(2, '0')).join('-') }
+// The line above the hours. The normal hours may be wrong on a holiday, so it never promises "open now" then.
+export function openLine({ hours, holidays = [], openHolidays = [] }, now = new Date()) {
+  const open = isOpenNow(hours, now), today = keyOf(now), next = keyOf(now, 864e5), after = /^Opens (?!today)/.test(open.text)
+  if (holidays.includes(today) && !after) return openHolidays.includes(today) ? 'Open today, but the hours can be shorter. Message me before you come.' : 'Holiday today. Message me before you come.'
+  if (open.text.startsWith('Opens tomorrow') && holidays.includes(next)) return openHolidays.includes(next) ? 'Open tomorrow, but the hours can be shorter. Message me before you come.' : 'Holiday tomorrow. Message me before you come.'
+  return open.text
+}
