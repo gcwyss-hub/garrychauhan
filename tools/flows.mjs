@@ -8,7 +8,7 @@ const c = await b.newContext({ viewport: phone ? { width: 390, height: 844 } : {
 let left = 0, bad = 0
 await c.route(u => !/^(localhost|127\.0\.0\.1|gcwyss-hub\.github\.io)$/.test(u.hostname), r => { left++; return r.abort() })
 await c.addInitScript(() => {
-  window.__opened = []; window.__shared = []
+  sessionStorage.started = 1; window.__opened = []; window.__shared = []
   window.open = u => { window.__opened.push(u); return { opener: null } }
   if (!location.search.includes('noshare')) {
     navigator.canShare = d => !!d?.files?.length

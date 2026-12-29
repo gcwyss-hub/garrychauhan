@@ -1,5 +1,5 @@
 // The parts every page shares, filled in when the site is built. In a page: <!--#head {...}-->, <!--#top-->, <!--#foot-->, <!--#tiles-->, <!--#next a,b-->, <!--#faq-->
-import { PAGES } from './src/lib/pages.js'
+import { PAGES, PARTS } from './src/lib/pages.js'
 import { FAQ, GROUPS } from './src/lib/faq.js'
 const SITE = 'https://gcwyss-hub.github.io/garrychauhan/'
 const esc = s => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
@@ -26,11 +26,11 @@ const head = ({ title, desc, path }) => `<meta charset="utf-8">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2">
 <script>document.documentElement.className = 'js'</script>`
 
-const links = (r, here) => PAGES.map(p => `<a href="${r}${p.id}/"${p.id === here ? ' aria-current="page"' : ''}>${p.menu}</a>`).join('')
+const links = (r, here, all) => PAGES.filter(p => all || !p.extra).map(p => `<a href="${r}${p.id}/"${p.id === here ? ' aria-current="page"' : ''}>${p.menu}</a>`).join('')
 
 const menu = (r, here) => `<dialog class="menu" id="menu" aria-label="All pages">
   <button type="button" class="link close" id="menuclose">Close</button>
-  <nav aria-label="All pages"><a href="${r || './'}"${here ? '' : ' aria-current="page"'}>Home</a>${links(r, here)}<a href="${r}#book">Book a visit</a></nav>
+  <nav aria-label="All pages"><a href="${r || './'}"${here ? '' : ' aria-current="page"'}>Home</a>${links(r, here, true)}<a href="${r}#book">Book a visit</a></nav>
 </dialog>`
 
 const top = (r, here) => `<a class="skip" href="#main">Skip to the page</a>
@@ -48,7 +48,8 @@ const dock = r => `<nav class="dock up" id="dock" aria-label="Contact Garry">
 </nav>`
 
 const tile = (r, p) => `<a class="tile" href="${r}${p.id}/"><img loading="lazy" src="/img/${p.img}.webp" width="720" height="960" alt="" style="object-position:50% ${p.at}%"><span><b>${p.tile}</b><i>${p.line}</i></span></a>`
-const tiles = r => `<div class="tiles">${PAGES.map(p => tile(r, p)).join('')}<a class="tile" href="#book"><img loading="lazy" src="/img/tile-book.webp" width="720" height="960" alt=""><span><b>Come see me</b><i>Pick a day and a time.</i></span></a></div>`
+const tiles = r => `<div class="tiles">${PAGES.filter(p => !p.extra).map(p => tile(r, p)).join('')}<a class="tile" href="#book"><img loading="lazy" src="/img/tile-book.webp" width="720" height="960" alt=""><span><b>Come see me</b><i>Pick a day and a time.</i></span></a></div>`
+const parts = r => PARTS.map((p, i) => `<a class="part" href="${r}${p.id}/" data-part="${i}"><b>${p.name}</b><i>${p.line}</i><span class="btn">${p.go}</span></a>`).join('')
 const next = (r, ids) => `<section class="nextup" aria-label="More pages"><div class="tiles pair">${ids.split(',').map(id => tile(r, PAGES.find(p => p.id === id.trim()))).join('')}</div></section>`
 
 const foot = r => `<footer>
@@ -72,6 +73,7 @@ export function siteParts() {
         .replace('<!--#top-->', () => top(r, here) + menu(r, here))
         .replace('<!--#menu-->', () => menu(r, here))
         .replace('<!--#tiles-->', () => tiles(r))
+        .replace('<!--#parts-->', () => parts(r))
         .replace(/<!--#next ([\w,\- ]+)-->/, (_, ids) => next(r, ids))
         .replace('<!--#foot-->', () => foot(r))
         .replace('<!--#faq-->', faq)

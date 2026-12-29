@@ -113,6 +113,7 @@ const pages = {
   },
 
   work() {
+    import('./rub.js').then(m => m.rub()).catch(e => console.warn(e))
     const KINDS = [{ id: 'I need a website.', label: 'A website' }, { id: 'I need a video edit.', label: 'A video edit' }, { id: 'I want something in 3D.', label: 'Something in 3D' }, { id: "I have a random idea.", label: 'A random idea' }]
     const on = toggles($('#kinds'), KINDS, () => say('#sendstatus', ''), false)
     send('#workform', () => {
@@ -145,6 +146,7 @@ const pages = {
     })
   },
 
+  park() { import('./park.js').then(m => m.park()).catch(e => { console.warn(e); root.classList.add('no3d') }) },
   play() { import('./play.js').then(m => m.play()).catch(e => { console.warn(e); root.classList.add('no3d') }) },
 }
 pages[document.body.dataset.page]?.()

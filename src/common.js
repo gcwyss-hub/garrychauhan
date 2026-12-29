@@ -3,6 +3,7 @@ import '@fontsource/instrument-serif/latin-400.css'
 import '@fontsource-variable/instrument-sans/wght.css'
 import './style.css'
 import './pages.css'
+import './extra.css'
 import { config } from './config.js'
 import { whatsappLink, smsLink } from './lib/messages.js'
 
@@ -25,6 +26,7 @@ export const after = via => via === 'sms'
   : `WhatsApp should be open with the message typed in. Press send there. If nothing opened, text me at ${config.phone}.`
 
 export function common() {
+  if (document.body.classList.contains('sub')) try { sessionStorage.started = 1 } catch {} // the start button is only for people who open the front page first
   $$('[data-dealer]').forEach(e => { e.textContent = config.dealer.name })
   $$('[data-tel]').forEach(e => { e.textContent = config.phone; e.href = `tel:${config.phoneE164}` })
   $$('[data-tel-href]').forEach(e => { e.href = `tel:${config.phoneE164}` })

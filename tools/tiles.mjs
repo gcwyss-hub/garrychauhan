@@ -18,6 +18,12 @@ await Promise.all(jobs.map(async ([name, w, h, az, el, sun, paint, f, q]) => {
   await p.waitForTimeout(1500)
   const i = await sharp(await p.screenshot()).resize(w, h).webp({ quality: q }).toFile(`public/img/${name}.webp`); console.log(name, i.size); await p.close()
 }))
+{ // the parking game, on its way to the yellow spot
+  const p = await b.newPage({ viewport: { width: 360, height: 480 }, deviceScaleFactor: 2 }); await p.goto(url + 'park/?weather=clear&time=21', { waitUntil: 'load' }); await p.waitForSelector('html.ready', { timeout: 40000 })
+  await p.addStyleTag({ content: '.bar,.dock,.game>*:not(canvas),.hud,.pcard,.pads{visibility:hidden!important}' })
+  await p.evaluate(() => { document.querySelector('#pgo').click(); window.__park.set({ x: -11.2, z: -3.2, h: -2.25, v: 0, time: 0, going: false }) }); await p.waitForTimeout(2600)
+  const i = await sharp(await p.screenshot()).resize(720, 960).webp({ quality: 78 }).toFile('public/img/tile-park.webp'); console.log('tile-park', i.size)
+}
 await b.close()
 const crop = async (src, out, o) => { const i = await sharp(src).extract(o).resize(720, 960).webp({ quality: 74 }).toFile(`public/img/${out}.webp`); console.log(out, i.size) }
 if (process.argv[3]) { // the photo tiles, from the full-size stills (kept private)

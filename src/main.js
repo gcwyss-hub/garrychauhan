@@ -1,6 +1,9 @@
 import { config } from './config.js'
 import { setupForms } from './forms.js'
 import { $, $$, root, still, common, oweSliders } from './common.js'
+import { outside, getFeed } from './lib/weather.js'
+import { setupStart } from './start.js'
+import { setupLights } from './lights.js'
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
 const smooth = (a, b, v) => { const x = clamp((v - a) / (b - a)); return x * x * (3 - 2 * x) }
@@ -14,8 +17,12 @@ common()
 
 /* ---------- 3D scene and scrolling ---------- */
 const herowrap = $('.herowrap'), about = $('#about'), drive = $('#work'), photos = $('#photos'), look = $('#look'), book = $('#book'), askform = $('.askform')
-const me = $('#me'), dock = $('#dock'), steps = $$('.step')
+const apart = $('#apart'), lights = $('#lights'), lstage = $('#lstage'), partLinks = $$('.part'), me = $('#me'), dock = $('#dock'), steps = $$('.step')
+let sky = outside(null, new Date(), location.search), dayShown = sky.day // the sun is known right away, the weather comes a moment later
 let scene = null, nightAt = t => smooth(.5, .66, t), angle = 'front', mode = '', queued = false, vh = innerHeight
+
+const start = setupStart({ scene: () => scene, wake: () => { tellSky(); ask() } })
+const lamps = setupLights(() => ask())
 
 const EYE = .095, PERSON_M = 1.28 // where his eyes are in the cutout, and how many metres of him it shows
 
@@ -29,6 +36,26 @@ function heroFrame() {
     horizonY, personPx: h / PERSON_M, personX: x,
     frame: wide ? { x: W * .44, y: horizonY - h * .06, w: W * .54, h: h * .7 } : { x: W * .3, y: horizonY - h * .04, w: W * .9, h: h * .6 },
   }
+}
+
+function apartFrame() {
+  const W = innerWidth, H = root.clientHeight
+  return W >= 900 || W > H ? { x: W * .40, y: H * .15, w: W * .57, h: H * .75 } : { x: W * .04, y: H * .41, w: W * .92, h: H * .47 }
+}
+function lightFrame() {
+  const W = innerWidth, H = root.clientHeight
+  return W >= 900 || W > H ? H < 500 ? { x: W * .42, y: H * .2, w: W * .55, h: H * .52 } : { x: W * .36, y: H * .2, w: W * .62, h: H * .62 } : { x: W * .03, y: H * .3, w: W * .94, h: H * .4 }
+}
+// the real time of day and the real weather, on the front of the page
+function tellSky() {
+  const dark = start.dark()
+  scene?.set({ day: dark ? .74 : sky.day, wet: sky.wet, rain: sky.rain, snow: sky.snow, grey: sky.grey, ...(dark ? { lamp: 0 } : {}) })
+  if (!scene) dayShown = dark ? .74 : sky.day
+  $('#now').textContent = sky.line; root.classList.toggle('weathered', !dark && (sky.grey > 0 || sky.day > .05))
+}
+const onFrame = api => { if (mode === 'lights') lamps.place(api, lights.getBoundingClientRect().top); if (mode !== 'hero' && mode) return; const d = api.today(); if (Math.abs(d - dayShown) > .002) { dayShown = d; if (mode === 'hero') paintSky(d) } }
+function paintSky(d, grey = sky.grey) {
+  const n = nightAt(d); root.style.setProperty('--dark', n.toFixed(3)); root.style.setProperty('--dusk', (smooth(.2, .42, d) * (1 - .75 * grey)).toFixed(3)); root.style.setProperty('--grey', (grey * (1 - n * .8)).toFixed(3)); root.style.setProperty('--dim', smooth(.12, .6, d).toFixed(3))
 }
 
 function driveFrame(t) {
@@ -52,10 +79,13 @@ function update() {
   root.classList.toggle('past', a.top <= 0)
   const b = book.getBoundingClientRect()
   const over = r => r.top < vh * .6 && r.bottom > vh * .4
-  dock.classList.toggle('up', a.top < vh * .55 && !over(b) && !over(p) && !over(askform.getBoundingClientRect()))
+  dock.classList.toggle('up', !start.dark() && a.top < vh * .55 && !over(b) && !over(p) && !over(askform.getBoundingClientRect()))
 
   const inHero = a.top > 0, inDrive = d.top < vh && d.bottom > 0, inPhotos = p.top < vh && p.bottom > 0 && look.offsetHeight > 0 && !(innerWidth < 900 && $('#photoform').getBoundingClientRect().top <= 0)
+  const e = apart.getBoundingClientRect(), l = lights.getBoundingClientRect(), inApart = e.height > 0 && e.top < vh && e.bottom > 0, inLights = l.top < vh && l.bottom > 0
   let night = 0, dusk = 0, t = 0
+  if (e.top < vh * 3 && e.height) scene?.addEngine()
+  if (l.top < vh * 3) lamps.load()
 
   if (inDrive) {
     t = clamp(-d.top / Math.max(1, d.height - vh))
@@ -63,19 +93,29 @@ function update() {
     dusk = smooth(.24, .44, t)
     if (!root.classList.contains('no3d')) for (const s of steps) s.classList.toggle('on', d.top < vh * .15 && t >= +s.dataset.from && t < +s.dataset.to)
   }
-  root.style.setProperty('--dark', night.toFixed(3))
-  root.style.setProperty('--dusk', dusk.toFixed(3))
+  if (inApart) {
+    t = clamp(-e.top / Math.max(1, e.height - vh))
+    const { from, to, n } = scene?.stops || { from: .11, to: .9, n: 6 }, i = t < from * .8 ? -1 : t >= to ? n : Math.min(n - 1, Math.max(0, Math.floor((t - from) / (to - from) * n)))
+    const seen = e.top < vh * .3 && e.bottom > vh * .7; for (const p of partLinks) p.classList.toggle('on', seen && +p.dataset.part === i)
+  }
+  if (inHero) paintSky(dayShown)
+  else {
+    root.style.setProperty('--dark', (inLights ? 1 : night).toFixed(3)); root.style.setProperty('--dusk', dusk.toFixed(3))
+    root.style.setProperty('--grey', inDrive ? (sky.grey * (1 - night)).toFixed(3) : 0)
+  }
 
   if (!scene) return
-  const next = inHero ? 'hero' : inDrive ? 'drive' : inPhotos ? 'angle' : ''
+  const next = inHero ? 'hero' : inDrive ? 'drive' : inApart ? 'apart' : inPhotos ? 'angle' : inLights ? 'lights' : ''
   if (!next) { if (mode) scene.stop(); mode = ''; return }
   if (next === 'hero') scene.set({ shot: 'hero', t: heroT, ...heroFrame() })
   if (next === 'drive') scene.set({ shot: 'drive', t, frame: driveFrame(t) })
+  if (next === 'apart') scene.set({ shot: 'apart', t, tall: innerWidth < root.clientHeight ? 1 : 0, frame: apartFrame() })
+  if (next === 'lights') { scene.set({ shot: 'lights', notes: lamps.count(), pick: lamps.pick(), frame: lightFrame() }) }
   if (next === 'angle') scene.set({ shot: 'angle', angle, frame: lookFrame() })
   if (!mode) scene.start()
   mode = next
 }
-const ask = () => { if (!queued) { queued = true; requestAnimationFrame(update) } }
+function ask() { if (!queued) { queued = true; requestAnimationFrame(update) } }
 
 addEventListener('scroll', ask, { passive: true })
 addEventListener('resize', () => { heroFrame(); scene?.resize(); ask() })
@@ -94,7 +134,7 @@ if (matchMedia('(hover:hover) and (pointer:fine)').matches) {
 
 const no3d = () => {
   const keep = $$('main>*,footer').find(e => e.getBoundingClientRect().bottom > innerHeight / 2), y = keep.getBoundingClientRect().top
-  root.classList.add('no3d'); root.classList.remove('ready'); scene = null
+  start.skip(); root.classList.add('no3d'); root.classList.remove('ready'); scene = null
   scrollBy({ top: keep.getBoundingClientRect().top - y, behavior: 'instant' }); ask()
 }
 
@@ -105,16 +145,25 @@ async function start3d() {
     if (save || new URLSearchParams(location.search).has('no3d')) throw new Error('no-webgl')
     const mod = await import('./scene.js')
     nightAt = mod.nightAt
-    const s = await mod.createScene($('#scene'), { base: import.meta.env.BASE_URL, reducedMotion: still.matches, onLost: () => root.classList.remove('ready'), onRestored: () => { root.classList.add('ready'); mode = ''; ask() } })
-    scene = s
+    const s = await mod.createScene($('#scene'), { base: import.meta.env.BASE_URL, reducedMotion: still.matches, onProgress: p => start.progress(p), onFrame, onLost: () => root.classList.remove('ready'), onRestored: () => { root.classList.add('ready'); mode = ''; ask() } })
+    scene = s; tellSky(); s.jump()
     if (import.meta.env.DEV) window.__scene = s
     update()
-    root.classList.add('ready')
+    root.classList.add('ready'); start.ready()
   } catch (e) {
     if (e.message !== 'no-webgl') console.warn('3D is off:', e.message)
     no3d()
   }
 }
+
+// Moving through the parts with the keyboard brings each one forward.
+partLinks.forEach(p => p.addEventListener('focusin', () => {
+  if (p.classList.contains('on') || !p.matches(':focus-within,:focus-visible')) return
+  const { from, to, n } = scene?.stops || { from: .11, to: .9, n: 6 }, i = +p.dataset.part, t = i >= n ? .97 : from + (to - from) / n * (i + .5)
+  scrollTo({ top: apart.getBoundingClientRect().top + scrollY + t * (apart.offsetHeight - innerHeight), behavior: 'instant' })
+}))
+tellSky(); getFeed().then(f => { sky = outside(f, new Date(), location.search); tellSky(); ask() })
+setInterval(() => { if (!document.hidden) getFeed().then(f => { sky = outside(f, new Date(), location.search); tellSky(); ask() }) }, 6e5)
 
 heroFrame(); if (!me.complete) { me.style.opacity = 0; const show = () => { me.style.opacity = ''; heroFrame(); ask() }; me.addEventListener('load', show, { once: true }); me.addEventListener('error', show, { once: true }) }
 update()

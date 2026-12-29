@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en-CA">
+<head><meta charset="utf-8">
+<title>Park it | Garry Chauhan</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="One empty spot, one Jeep, one clock. Park it, then send your time to a friend.">
+<meta name="theme-color" content="#005399">
+<link rel="icon" href="../favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="canonical" href="https://gcwyss-hub.github.io/garrychauhan/park/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Garry Chauhan">
+<meta property="og:title" content="Park it | Garry Chauhan">
+<meta property="og:description" content="One empty spot, one Jeep, one clock. Park it, then send your time to a friend.">
+<meta property="og:url" content="https://gcwyss-hub.github.io/garrychauhan/park/">
+<meta property="og:image" content="https://gcwyss-hub.github.io/garrychauhan/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Garry Chauhan pointing at the camera under a deep blue sky, with a black Jeep behind">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../assets/anton-latin-400-normal-BN8C3kLj.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../assets/instrument-serif-latin-400-normal-BP8xaIMw.woff2">
+<script>document.documentElement.className = 'js'</script>  <script type="module" crossorigin src="../assets/common-DRLmRO_z.js"></script>
+  <script type="module" crossorigin src="../assets/page-DFaPscMv.js"></script>
+  <link rel="stylesheet" crossorigin href="../assets/common-C7EJZbN4.css">
+</head>
+<body class="sub parkpage" data-page="park">
+<div class="sky" aria-hidden="true"><i class="night"></i></div>
+<canvas id="scene" aria-hidden="true"></canvas>
+<a class="skip" href="#main">Skip to the page</a>
+<header class="bar">
+  <a class="mark" href="../">Garry Chauhan</a>
+  <nav aria-label="Pages"><a href="../find/">Find your car</a><a href="../buying/">How buying works</a><a href="../first-car/">First car</a><a href="../trade-in/">Trade-ins</a><a href="../work/">My work</a><a href="../play/">Play with the Jeep</a><a href="../questions/">Questions</a></nav>
+  <button type="button" class="link" data-menu aria-haspopup="dialog">Menu</button>
+</header><dialog class="menu" id="menu" aria-label="All pages">
+  <button type="button" class="link close" id="menuclose">Close</button>
+  <nav aria-label="All pages"><a href="../">Home</a><a href="../find/">Find your car</a><a href="../buying/">How buying works</a><a href="../first-car/">First car</a><a href="../trade-in/">Trade-ins</a><a href="../work/">My work</a><a href="../play/">Play with the Jeep</a><a href="../park/" aria-current="page">Park it</a><a href="../questions/">Questions</a><a href="../#book">Book a visit</a></nav>
+</dialog>
+<main id="main">
+  <section class="game3d" id="game" tabindex="-1" aria-label="Parking game">
+    <div class="hud"><p class="clock" id="clock" aria-hidden="true"></p><p class="bump" id="bump" role="status"></p></div>
+    <div class="pads"><div class="wheel"><img id="wheel" src="../img/wheel.webp" width="296" height="296" alt="" draggable="false"></div>
+      <div class="pedals"><button type="button" data-gas="-1">Back</button><button type="button" class="goer" data-gas="1">Go</button></div></div>
+    <div class="pcard" id="pintro">
+      <h1>Park it</h1>
+      <p class="lead" id="phow">Put the Jeep in the yellow spot and stop. The clock starts when you do.</p>
+      <p class="touchhow">Drag the wheel to steer. Hold Go or Back. A bump costs 2 seconds.</p>
+      <p class="keys">Arrow keys or W A S D. A bump costs 2 seconds.</p>
+      <p id="pbest"></p>
+      <p class="row"><button type="button" class="btn" id="pgo">Start</button></p>
+    </div>
+    <div class="pcard" id="pend" hidden>
+      <p class="lead">You parked it in</p>
+      <p class="won" id="pwon"></p>
+      <p class="lead" id="psay"></p>
+      <p class="row"><button type="button" class="btn" id="pshare">Save it for my story</button><button type="button" class="btn clear" id="pagain">Go again</button></p>
+      <p class="status" id="pstatus" role="status"></p>
+    </div>
+  </section>
+  <section class="band told">
+    <h2>Now a real one</h2>
+    <p class="lead">Come drive one with me. I'll do the parking if you want.</p>
+    <p class="row"><a class="btn" href="../#book">Book a test drive</a><a class="btn clear" href="../play/">Play with the Jeep</a></p>
+  </section>
+  <section class="nextup" aria-label="More pages"><div class="tiles pair"><a class="tile" href="../play/"><img loading="lazy" src="../img/tile-play.webp" width="720" height="960" alt="" style="object-position:50% 44%"><span><b>Play with it</b><i>Spin it, paint it, turn the sun down.</i></span></a><a class="tile" href="../work/"><img loading="lazy" src="../img/tile-work.webp" width="720" height="960" alt="" style="object-position:50% 42%"><span><b>My work</b><i>Edits, websites and random things.</i></span></a></div></section>
+</main>
+<footer>
+  <p class="big"><a href="tel:+12368634207" data-tel>236-863-4207</a></p>
+  <p class="links"><a href="https://wa.me/12368634207" target="_blank" rel="noopener">WhatsApp</a><a href="https://www.instagram.com/garrychauhann/" target="_blank" rel="noopener">Instagram</a><a href="../#book">Book a visit</a></p>
+  <p class="fine">This is my personal site, not the official <span data-dealer>Marine Chrysler</span> website.</p>
+  <p class="fine">3D Jeep: <a href="https://sketchfab.com/3d-models/jeep-compass-2022-lowpoly-e4087350c4d84d8391de09b405c96488" target="_blank" rel="noopener">"Jeep Compass 2022 Lowpoly" by Davidson</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, changed by me. <a href="../licenses.txt">All credits and licences</a>.</p>
+</footer>
+<nav class="dock up" id="dock" aria-label="Contact Garry">
+  <button type="button" data-menu aria-haspopup="dialog">Menu</button>
+  <a href="tel:+12368634207" data-tel-href>Call</a>
+  <a href="https://wa.me/12368634207" target="_blank" rel="noopener">WhatsApp</a>
+  <a class="on" href="../#book">Book</a>
+</nav>
+<noscript><p class="nojs">Call or text me at 236-863-4207. The tools on this page need JavaScript.</p></noscript>
+</body>
+</html>

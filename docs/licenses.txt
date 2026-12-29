@@ -13,7 +13,16 @@ Creative Commons Attribution 4.0, https://creativecommons.org/licenses/by/4.0/
 Changed: colour, dirt, animation.
 The full reel also uses models by lazercar and neeb17 on Sketchfab, same licence.
 
-3D CAR IN THE "CAR IN PIECES" CLIP
+3D ENGINE IN THE JEEP ON THE FRONT PAGE
+"Simplified Car Engine" by Versal, https://sketchfab.com/3d-models/simplified-car-engine-a610f8ccd7b747839ea299a4ad16c985
+Creative Commons Attribution 4.0, https://creativecommons.org/licenses/by/4.0/
+Changed: colours, made smaller for the web.
+
+WEATHER
+Data source: Environment and Climate Change Canada, https://api.weather.gc.ca
+Environment and Climate Change Canada Data Servers End-use Licence, https://eccc-msc.github.io/open-data/licence/readme_en/
+
+3D CAR IN THE "RUB IT" CLIP
 "Honda civic" by Aldios, https://sketchfab.com/3d-models/honda-civic-ff844e296f214e709c0d0691d031c68b
 "Simplified Car Engine" by Versal, https://sketchfab.com/3d-models/simplified-car-engine-a610f8ccd7b747839ea299a4ad16c985
 "FREE // Honda E (Detailed Interior) 2021" by Alex Murias (Xlay3D), https://sketchfab.com/3d-models/free-honda-e-detailed-interior-2021-814cf3f8cfd64594b1c4f96e873c3cef
@@ -23,7 +32,7 @@ Changed: colour, badges removed, taken apart, animation. Only the seats and dash
 GROUND, TREES AND LIGHT
 Poly Haven, https://polyhaven.com, CC0.
 
-PHOTOS AND VIDEOS OF GARRY CHAUHAN, THE TIRE AND WHEEL CLIPS, AND THE COIN MACHINE
+PHOTOS AND VIDEOS OF GARRY CHAUHAN, THE SKY, THE TIRE AND WHEEL CLIPS, THE COIN MACHINE, AND THE ENGINE START SOUND
 Garry Chauhan. All rights reserved.
 
 

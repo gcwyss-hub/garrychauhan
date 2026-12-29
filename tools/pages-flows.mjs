@@ -1,4 +1,4 @@
-// Clicks through every tool on the seven pages like a visitor. Leaving the site is blocked, so no message is ever sent.
+// Clicks through every tool on every page like a visitor. Leaving the site is blocked, so no message is ever sent.
 // node tools/pages-flows.mjs <url> [phone|desktop]
 import { chromium } from 'playwright-core'
 const [url, kind = 'phone'] = process.argv.slice(2), phone = kind === 'phone'
@@ -8,7 +8,7 @@ let bad = 0, left = 0
 const ok = (n, v, x = '') => { console.log(v ? 'ok  ' : 'FAIL', n, v ? '' : x); if (!v) bad++ }
 await c.route(u => !/^(localhost|127\.0\.0\.1|gcwyss-hub\.github\.io)$/.test(u.hostname), r => { left++; return r.abort() })
 await c.addInitScript(() => {
-  window.__opened = []; window.__shared = []
+  sessionStorage.started = 1; window.__opened = []; window.__shared = []
   window.open = u => { window.__opened.push(u); return { opener: null } }
   navigator.canShare = d => !!d?.files?.length || !!d?.text
   navigator.share = async d => { window.__shared.push({ text: d.text, files: (d.files || []).map(f => [f.name, f.size]) }) }
@@ -64,7 +64,7 @@ const work = async () => {
   const p = await go('work'); await p.click('#workform [data-via=whatsapp]'); ok('work: empty is stopped', /Pick one/.test(await text(p, '#sendstatus')) && !(await last(p)))
   await p.click('#kinds button:nth-child(1)'); await p.click('#kinds button:nth-child(3)'); ok('work: only one kind at a time', await p.locator('#kinds [aria-pressed=true]').count() === 1)
   await p.fill('#idea2', 'A site for my shop'); await p.click('#workform [data-via=whatsapp]'); const u = await last(p); ok('work: WhatsApp message', wa(u) && u.includes('3D') && u.includes('A site for my shop'), u)
-  const v = p.locator('.shots video'), n = await v.count(); ok('work: five clips', n === 5, n)
+  const v = p.locator('.shots video'), n = await v.count(); ok('work: four clips', n === 4, n)
   for (let i = 0; i < n; i++) { await v.nth(i).scrollIntoViewIfNeeded(); await p.waitForTimeout(700); ok(`work: clip ${i + 1} plays, no sound`, await v.nth(i).evaluate(x => !x.paused && x.muted)) } await p.close()
 }
 const questions = async () => {
@@ -89,7 +89,7 @@ const play = async () => {
 const menu = async () => {
   const p = await go('buying'); const open = p.locator('[data-menu]:visible').last(); await open.click(); ok('menu opens', await p.locator('dialog[open]').count() === 1)
   await p.keyboard.press('Escape'); ok('Escape closes it', await p.locator('dialog[open]').count() === 0)
-  await open.click(); const links = await p.locator('dialog[open] nav a').evaluateAll(a => a.map(x => x.href)); ok('menu has every page', links.length >= 8, links.length)
+  await open.click(); const links = await p.locator('dialog[open] nav a').evaluateAll(a => a.map(x => x.href)); ok('menu has every page', links.length >= 9, links.length)
   await p.locator('dialog[open] nav a', { hasText: 'Questions' }).click(); await p.waitForURL('**/questions/'); ok('menu goes to the page', true); await p.close()
   const seen = new Set(), queue = ['']
   while (queue.length) { const id = queue.shift(); if (seen.has(id)) continue; seen.add(id); const q = await c.newPage(); await q.goto(url + id + (id ? '/' : '?no3d'), { waitUntil: 'load' })
@@ -97,7 +97,7 @@ const menu = async () => {
     ok(`page /${id}`, r.title && r.desc > 40 && r.og?.startsWith('https://') && r.h1 === 1 && !r.noalt && !r.broken.length && !r.ids.length, JSON.stringify({ ...r, links: 0 }))
     for (const h of r.links) if (h.startsWith(url)) { const u = new URL(h), path = u.href.slice(url.length).split(/[?#]/)[0].replace(/\/$/, ''); if (path && !path.includes('.')) queue.push(path); if (u.hash && !path) { const e = await q.evaluate(x => !!document.querySelector(x), u.hash).catch(() => false); if (!id && !e) ok('anchor ' + u.hash, false) } }
     await q.close() }
-  ok('every page is reachable from the front', seen.size === 8, [...seen].join(' '))
+  ok('every page is reachable from the front', seen.size === 9, [...seen].join(' '))
 }
 await Promise.all([menu, find, buying, first, trade, work, questions, play].map(f => f().catch(e => ok(f.name, false, e.message.slice(0, 300)))))
 console.log(bad ? `${bad} FAILED` : 'all ok', `(${left} outside requests blocked)`); await b.close(); process.exit(bad ? 1 : 0)

@@ -22,22 +22,32 @@
 <link rel="preload" as="font" type="font/woff2" crossorigin href="./assets/anton-latin-400-normal-BN8C3kLj.woff2">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="./assets/instrument-serif-latin-400-normal-BP8xaIMw.woff2">
 <link rel="preload" as="image" href="./img/garry.webp" type="image/webp" fetchpriority="high">
-<script>document.documentElement.className = 'js'</script>
-  <script type="module" crossorigin src="./assets/index-DljReIuj.js"></script>
-  <link rel="modulepreload" crossorigin href="./assets/common-CIDsyCPK.js">
-  <link rel="stylesheet" crossorigin href="./assets/common-B3p0HfWn.css">
+<script>
+document.documentElement.className = 'js'
+// The first visit opens in the dark with a start button. Skipped for links to a section, calm-motion settings and data saving.
+try {
+  if (!location.hash && !/[?&]no3d/.test(location.search) && !sessionStorage.started && !matchMedia('(prefers-reduced-motion: reduce)').matches && !(navigator.connection || {}).saveData) {
+    document.documentElement.className = 'js dim'
+    setTimeout(function () { if (!window.garryReady) document.documentElement.classList.remove('dim') }, 7000)
+  }
+} catch (e) {}
+</script>
+  <script type="module" crossorigin src="./assets/index-BOdWjAVl.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/common-DRLmRO_z.js">
+  <link rel="modulepreload" crossorigin href="./assets/weather-B3BnfU9R.js">
+  <link rel="stylesheet" crossorigin href="./assets/common-C7EJZbN4.css">
 </head>
 <body>
 <a class="skip" href="#about">Skip to the page</a>
 
-<div class="sky" aria-hidden="true"><i class="dusk"></i><i class="night"></i></div>
+<div class="sky" aria-hidden="true"><i class="grey"></i><i class="dusk"></i><i class="night"></i></div>
 <div class="ground" aria-hidden="true"></div>
 <h1 class="name" id="name"><span>Garry</span> <span>Chauhan</span></h1>
 <canvas id="scene" aria-hidden="true"></canvas>
 
 <dialog class="menu" id="menu" aria-label="All pages">
   <button type="button" class="link close" id="menuclose">Close</button>
-  <nav aria-label="All pages"><a href="./" aria-current="page">Home</a><a href="find/">Find your car</a><a href="buying/">How buying works</a><a href="first-car/">First car</a><a href="trade-in/">Trade-ins</a><a href="work/">My work</a><a href="play/">Play with the Jeep</a><a href="questions/">Questions</a><a href="#book">Book a visit</a></nav>
+  <nav aria-label="All pages"><a href="./" aria-current="page">Home</a><a href="find/">Find your car</a><a href="buying/">How buying works</a><a href="first-car/">First car</a><a href="trade-in/">Trade-ins</a><a href="work/">My work</a><a href="play/">Play with the Jeep</a><a href="park/">Park it</a><a href="questions/">Questions</a><a href="#book">Book a visit</a></nav>
 </dialog>
 <header class="top">
   <nav aria-label="Pages">
@@ -49,7 +59,12 @@
   <div class="herowrap" id="top">
     <section class="hero" aria-label="Garry Chauhan">
       <img class="me" id="me" src="./img/garry.webp" width="652" height="1500" alt="Garry Chauhan in a dark jacket, smiling and pointing at the camera">
+      <div class="ignite" id="ignite">
+        <button type="button" class="push" id="push" aria-label="Start the engine"><i class="ring"></i><span><small>Engine</small>Start</span></button>
+        <p><button type="button" class="link" id="mute" aria-pressed="true">Sound on</button><button type="button" class="link" id="skipstart">Skip</button></p>
+      </div>
       <div class="herocopy">
+        <p class="now" id="now"></p>
         <p>I sell cars at <span data-dealer>Marine Chrysler</span> in Vancouver. I also build websites and edit videos.</p>
         <div class="row">
           <a class="btn" href="#book">Book a visit</a>
@@ -115,6 +130,13 @@
   </section>
 
   <section class="explore" id="explore">
+    <div class="apart" id="apart">
+      <div class="astage">
+        <p class="part first" data-part="-1"><b>Look around</b><i>Every part goes somewhere.</i></p>
+        <a class="part" href="find/" data-part="0"><b>Find your car</b><i>Fill in one sentence. I take it from there.</i><span class="btn">Open the door</span></a><a class="part" href="buying/" data-part="1"><b>How buying works</b><i>From your first message to the keys.</i><span class="btn">Look under the hood</span></a><a class="part" href="first-car/" data-part="2"><b>First car?</b><i>Or new in Canada. Start here.</i><span class="btn">Take a seat</span></a><a class="part" href="trade-in/" data-part="3"><b>Trading it in</b><i>What to do first, and what to skip.</i><span class="btn">See the steps</span></a><a class="part" href="work/" data-part="4"><b>My work</b><i>Edits, websites and random things.</i><span class="btn">Take a look</span></a><a class="part" href="park/" data-part="5"><b>Park it</b><i>One spot, one Jeep. How fast are you?</i><span class="btn">Take the wheel</span></a>
+        <p class="part last" data-part="6"><b>That's all of it</b><i>Still have a question? <a href="questions/">Read the answers</a> or <a href="play/">play with the Jeep</a>.</i></p>
+      </div>
+    </div>
     <h2>Look around</h2>
     <div class="tiles"><a class="tile" href="find/"><img loading="lazy" src="./img/tile-find.webp" width="720" height="960" alt="" style="object-position:50% 42%"><span><b>Find your car</b><i>Fill in one sentence. I take it from there.</i></span></a><a class="tile" href="buying/"><img loading="lazy" src="./img/tile-buying.webp" width="720" height="960" alt="" style="object-position:50% 12%"><span><b>How buying works</b><i>From your first message to the keys.</i></span></a><a class="tile" href="first-car/"><img loading="lazy" src="./img/tile-first.webp" width="720" height="960" alt="" style="object-position:50% 9%"><span><b>First car?</b><i>Or new in Canada. Start here.</i></span></a><a class="tile" href="trade-in/"><img loading="lazy" src="./img/tile-trade.webp" width="720" height="960" alt="" style="object-position:50% 38%"><span><b>Trading it in</b><i>What to do first, and what to skip.</i></span></a><a class="tile" href="work/"><img loading="lazy" src="./img/tile-work.webp" width="720" height="960" alt="" style="object-position:50% 42%"><span><b>My work</b><i>Edits, websites and random things.</i></span></a><a class="tile" href="play/"><img loading="lazy" src="./img/tile-play.webp" width="720" height="960" alt="" style="object-position:50% 44%"><span><b>Play with it</b><i>Spin it, paint it, turn the sun down.</i></span></a><a class="tile" href="questions/"><img loading="lazy" src="./img/tile-questions.webp" width="720" height="960" alt="" style="object-position:50% 9%"><span><b>Questions</b><i>Short answers, in plain words.</i></span></a><a class="tile" href="#book"><img loading="lazy" src="./img/tile-book.webp" width="720" height="960" alt=""><span><b>Come see me</b><i>Pick a day and a time.</i></span></a></div>
   </section>
@@ -232,13 +254,40 @@
       <p><a id="maps" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=Marine+Chrysler+450+SE+Marine+Dr+Vancouver">Get directions</a></p>
     </aside>
   </section>
+
+  <section class="lights" id="lights" aria-labelledby="lightsh">
+    <div class="lstage" id="lstage">
+      <div class="lhead">
+        <h2 id="lightsh">Leave a light</h2>
+        <p class="lead">Write me a short note. Each one becomes a light on my lot.</p>
+        <p id="lightline"></p>
+      </div>
+      <div class="hits" id="hits"></div>
+      <div class="lfoot">
+        <blockquote id="lightnote" aria-live="polite"></blockquote>
+        <button type="button" class="btn" id="leave">Leave a light</button>
+      </div>
+      <ul class="notes" id="notes"></ul>
+    </div>
+  </section>
 </main>
+
+<dialog class="sheet" id="sheet" aria-labelledby="sheeth">
+  <form id="lightform" novalidate>
+    <h2 id="sheeth">Leave a light</h2>
+    <label class="field" for="lnote"><span>Your note</span><textarea id="lnote" rows="3" maxlength="140" placeholder="Say hi. Tell me about your car."></textarea></label>
+    <label class="field" for="lname"><span>First name</span><input id="lname" autocomplete="given-name" maxlength="24"></label>
+    <p class="fine">I read every note first. If I add yours, everyone can see the note and your first name here.</p>
+    <div class="row"><button class="btn" data-via="whatsapp">Send on WhatsApp</button><button class="btn clear" data-via="sms">Send as a text</button><button type="button" class="link" id="sheetclose">Close</button></div>
+    <p class="status" id="lightstatus" role="status"></p>
+  </form>
+</dialog>
 
 <footer>
   <p class="big"><a href="tel:+12368634207" data-tel>236-863-4207</a></p>
   <p class="links"><a href="https://wa.me/12368634207" target="_blank" rel="noopener">WhatsApp</a><a href="https://www.instagram.com/garrychauhann/" target="_blank" rel="noopener">Instagram</a><a href="#top">Back to the top</a></p>
   <p class="fine">This is my personal site, not the official <span data-dealer>Marine Chrysler</span> website.</p>
-  <p class="fine">3D Jeep: <a href="https://sketchfab.com/3d-models/jeep-compass-2022-lowpoly-e4087350c4d84d8391de09b405c96488" target="_blank" rel="noopener">"Jeep Compass 2022 Lowpoly" by Davidson</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, changed by me. 3D cars in the muddy car clip: Techno Kunal Gamerz, tnnv and Davidson, CC BY 4.0. Ground and light: <a href="https://polyhaven.com" target="_blank" rel="noopener">Poly Haven</a>. <a href="licenses.txt">All credits</a></p>
+  <p class="fine">3D Jeep: <a href="https://sketchfab.com/3d-models/jeep-compass-2022-lowpoly-e4087350c4d84d8391de09b405c96488" target="_blank" rel="noopener">"Jeep Compass 2022 Lowpoly" by Davidson</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, changed by me. 3D cars in the muddy car clip: Techno Kunal Gamerz, tnnv and Davidson, CC BY 4.0. Engine: Versal, CC BY 4.0. Ground and light: <a href="https://polyhaven.com" target="_blank" rel="noopener">Poly Haven</a>. Weather: Environment and Climate Change Canada. <a href="licenses.txt">All credits</a></p>
 </footer>
 
 <nav class="dock" id="dock" aria-label="Contact Garry">

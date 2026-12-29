@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en-CA">
+<head><!--#head {"title":"Park it | Garry Chauhan","desc":"One empty spot, one Jeep, one clock. Park it, then send your time to a friend.","path":"park/"}--></head>
+<body class="sub parkpage" data-page="park">
+<div class="sky" aria-hidden="true"><i class="night"></i></div>
+<canvas id="scene" aria-hidden="true"></canvas>
+<!--#top-->
+<main id="main">
+  <section class="game3d" id="game" tabindex="-1" aria-label="Parking game">
+    <div class="hud"><p class="clock" id="clock" aria-hidden="true"></p><p class="bump" id="bump" role="status"></p></div>
+    <div class="pads"><div class="wheel"><img id="wheel" src="/img/wheel.webp" width="296" height="296" alt="" draggable="false"></div>
+      <div class="pedals"><button type="button" data-gas="-1">Back</button><button type="button" class="goer" data-gas="1">Go</button></div></div>
+    <div class="pcard" id="pintro">
+      <h1>Park it</h1>
+      <p class="lead" id="phow">Put the Jeep in the yellow spot and stop. The clock starts when you do.</p>
+      <p class="touchhow">Drag the wheel to steer. Hold Go or Back. A bump costs 2 seconds.</p>
+      <p class="keys">Arrow keys or W A S D. A bump costs 2 seconds.</p>
+      <p id="pbest"></p>
+      <p class="row"><button type="button" class="btn" id="pgo">Start</button></p>
+    </div>
+    <div class="pcard" id="pend" hidden>
+      <p class="lead">You parked it in</p>
+      <p class="won" id="pwon"></p>
+      <p class="lead" id="psay"></p>
+      <p class="row"><button type="button" class="btn" id="pshare">Save it for my story</button><button type="button" class="btn clear" id="pagain">Go again</button></p>
+      <p class="status" id="pstatus" role="status"></p>
+    </div>
+  </section>
+  <section class="band told">
+    <h2>Now a real one</h2>
+    <p class="lead">Come drive one with me. I'll do the parking if you want.</p>
+    <p class="row"><a class="btn" href="{{r}}#book">Book a test drive</a><a class="btn clear" href="{{r}}play/">Play with the Jeep</a></p>
+  </section>
+  <!--#next play,work-->
+</main>
+<!--#foot-->
+<script type="module" src="/src/page.js"></script>
+</body>
+</html>

@@ -1,5 +1,6 @@
 // The real-time 3D lot: Garry's Jeep on sunny concrete, day to night, and the photo angles for the appraisal.
 // World: metres, y up. The Jeep points along +x, its left (driver's) side is -z, the dealership wall is behind it.
+import { SPOT, ROWX } from './lib/lot.js'
 import * as THREE from 'three'
 import antonUrl from '@fontsource/anton/files/anton-latin-400-normal.woff2?url'
 
@@ -9,7 +10,8 @@ const lerp = (a, b, t) => a + (b - a) * t
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t) }
 const num = (v, d) => (typeof v === 'number' && Number.isFinite(v) ? v : d)
 const fl = v => v.toFixed(3) // number for a shader
-const RAD = PI / 180, SPOT = 2.76, ROWX = -18.5 // width of one parking spot; where the parked row stands
+const NBULB = 28
+const RAD = PI / 180 // width of one parking spot; where the parked row stands
 
 // How much night there is at t of the 'drive' shot, so the page sky can match.
 export function nightAt(t) { return smooth(0.33, 0.6, num(+t, 0)) }
@@ -25,15 +27,25 @@ function lampAt(t, calm) {
 
 // ---------- shaders ----------
 const GLSL_LOT = /* glsl */ `
-uniform sampler2D uGroundAo; uniform vec3 uSun; uniform float uSunK;
+uniform sampler2D uGroundAo; uniform vec3 uSun; uniform float uSunK, uApart; uniform vec4 uCar;
+// world to car: where a spot on the ground is, seen from the Jeep (uCar = x, z, cos, sin of its heading)
+vec2 carDir(vec2 d){ return vec2(d.x * uCar.z + d.y * uCar.w, d.y * uCar.z - d.x * uCar.w); }
+vec2 inCar(vec2 p){ return carDir(p - uCar.xy); }
 // soft shadow a parked car throws, seen from above (box pushed away from the sun)
 float carBox(vec2 p){ vec2 q = abs(p) - vec2(1.95, .72); return length(max(q, 0.)) + min(max(q.x, q.y), 0.); }
-float carSun(vec2 p){ vec2 v = -uSun.xz / max(uSun.y, .12); float d = 9.; for(int i=0;i<5;i++){ float h = .28 + float(i) * .3; d = min(d, carBox(p - v * h) + max(0., h - 1.) * .55); } return smoothstep(-.03, .07, d); }
+float carSunV(vec2 p, vec2 v){ float d = 9.; for(int i=0;i<5;i++){ float h = .28 + float(i) * .3; d = min(d, carBox(p - v * h) + max(0., h - 1.) * .55); } return smoothstep(-.03, .07, d); }
+float carSun(vec2 p){ return carSunV(p, -uSun.xz / max(uSun.y, .12)); }
 float carAo(vec2 p){ vec2 q = p / vec2(6.4, 4.) + .5; return mix(1., textureLod(uGroundAo, clamp(q, 0., 1.), 0.).r, step(max(abs(q.x - .5), abs(q.y - .5)), .5)); }
 `
+// Every part of the Jeep can move and turn on its own: a turn (quaternion) and a shift, in the model's own units.
+export const NPART = 20
+const GLSL_PART = /* glsl */ `
+uniform vec4 uPartQ[${NPART}], uPartT[${NPART}]; attribute float aPart;
+vec3 partTurn(vec3 v, int i){ vec4 q = uPartQ[i]; return v + 2. * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
+`
 const GLSL_ENV = /* glsl */ `
-uniform sampler2D uEnvN; uniform float uNight; uniform vec3 uEnvTint;
-vec4 env2(sampler2D day, vec3 d, float r){ vec3 a = textureCubeUV(day, d, r).rgb * uEnvTint, b = textureCubeUV(uEnvN, d, r).rgb; return vec4(mix(a, b, uNight), 1.); }
+uniform sampler2D uEnvN; uniform float uNight, uGrey; uniform vec3 uEnvTint;
+vec4 env2(sampler2D day, vec3 d, float r){ vec3 a = textureCubeUV(day, d, r).rgb * uEnvTint; a = mix(a, vec3(dot(a, vec3(.25, .5, .25))) * vec3(.93, 1., 1.08) * 1.25 + vec3(.05, .055, .062) * max(d.y, 0.), uGrey); vec3 b = textureCubeUV(uEnvN, d, r).rgb; return vec4(mix(a, b, uNight), 1.); }
 `
 const envPars = THREE.ShaderChunk.envmap_physical_pars_fragment.replaceAll('textureCubeUV( envMap,', 'env2( envMap,').replace('#ifdef USE_ENVMAP', '#ifdef USE_ENVMAP\n' + GLSL_ENV)
 
@@ -85,6 +97,9 @@ export async function createScene(canvas, opts = {}) {
   const U = {
     uNight: { value: 0 }, uEnvTint: { value: new THREE.Color(1, 1, 1) }, uEnvN: { value: null }, uGroundAo: { value: null }, uSun: { value: new THREE.Vector3(1, 1, 0) }, uSunK: { value: 1 },
     uLamp: { value: 0 }, uTail: { value: 0 }, uPaint: { value: 0 }, uCap: { value: 0 }, uOpen: { value: 0 }, uWords: { value: null }, uCracks: { value: null }, uWordLen: { value: 5.7 }, uConc: { value: null }, uPool: { value: 0 }, uWallTint: { value: new THREE.Color(1, 1, 1) },
+    uCar: { value: new THREE.Vector4(0, 0, 1, 0) }, uApart: { value: 0 }, uGrey: { value: 0 }, uPartQ: { value: Array.from({ length: NPART }, () => new THREE.Vector4(0, 0, 0, 1)) }, uPartT: { value: Array.from({ length: NPART }, () => new THREE.Vector4()) },
+    uWet: { value: 0 }, uFrost: { value: 0 }, uRain: { value: 0 }, uTime: { value: 0 }, uMirror: { value: null }, uMirrorM: { value: new THREE.Matrix4() }, uMirrorOn: { value: 0 }, uSpot: { value: new THREE.Vector4(0, 0, 0, 0) },
+    uBulb: { value: Array.from({ length: NBULB }, () => new THREE.Vector4()) }, uBulbN: { value: 0 }, uBulbK: { value: 0 },
   }
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(40, 1, 0.08, 260), garbage = []
   const keep = o => (garbage.push(o), o)
@@ -94,19 +109,21 @@ export async function createScene(canvas, opts = {}) {
 
   // ---------- the Jeep ----------
   const jeep = new THREE.Group(); scene.add(jeep)
-  const patch = (m, { atlas = false, glass = 0, inst = false } = {}) => {
+  const patch = (m, { atlas = false, glass = 0, inst = false, car = false } = {}) => {
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, U)
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aAo; varying float vAo; varying vec3 vW;' + (inst ? 'attribute vec4 aCol; varying vec4 vCol;' : ''))
-        .replace('#include <project_vertex>', `#include <project_vertex>\nvAo = aAo; vec4 wp_ = vec4(transformed, 1.); ${inst ? `wp_ = instanceMatrix * wp_; vCol = vec4(aCol.rgb * aCol.rgb, fract(aCol.a * 255. / 128.)); if (aCol.a > .5) vCol.rgb = instanceColor.rgb;` : ''} vW = (modelMatrix * wp_).xyz;`)
-      let f = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vAo; varying vec3 vW; uniform float uLamp, uTail;' + (inst ? 'varying vec4 vCol;' : '') + GLSL_LOT)
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aAo; varying float vAo; varying vec3 vW, vR; uniform float uApart;' + (car ? GLSL_PART : '') + (inst ? 'attribute vec4 aCol; varying vec4 vCol;' : ''))
+        .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>' + (car ? '\nint part_ = int(aPart + .5); objectNormal = partTurn(objectNormal, part_);' : ''))
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvR = position * 5.;' + (car ? '\ntransformed = partTurn(transformed, part_) + uPartT[part_].xyz;' : ''))
+        .replace('#include <project_vertex>', `#include <project_vertex>\nvAo = ${car ? 'mix(aAo, max(aAo, .62), uApart)' : 'aAo'}; vec4 wp_ = vec4(transformed, 1.); ${inst ? `wp_ = instanceMatrix * wp_; vCol = vec4(aCol.rgb * aCol.rgb, fract(aCol.a * 255. / 128.)); if (aCol.a > .5) vCol.rgb = instanceColor.rgb;` : ''} vW = (modelMatrix * wp_).xyz;`)
+      let f = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vAo; varying vec3 vW, vR; uniform float uLamp, uTail, uWet, uRain, uTime;' + (inst ? 'varying vec4 vCol;\n#ifndef USE_ENVMAP\nuniform float uNight;\n#endif\n' : '') + GLSL_LOT)
         .replace('#include <envmap_physical_pars_fragment>', envPars)
         // what the car sees of itself: vertex sky-visibility for soft light, and its own shadow on the concrete for mirror reflections
         .replace('#include <aomap_fragment>', `
           reflectedLight.indirectDiffuse *= vAo;
           vec3 rw_ = transformDirectionByInverseViewMatrix(reflect(-geometryViewDir, normal), viewMatrix); float so_ = smoothstep(.0, .42, vAo); vec3 pool_ = vec3(0.);
-          ${inst ? '' : `if (rw_.y < -.01) { vec2 h_ = vW.xz + rw_.xz * (vW.y / -rw_.y); so_ *= mix(1., mix(.2, 1., mix(1., carSun(h_), uSunK)) * carAo(h_), smoothstep(-.01, -.09, rw_.y)); float q2_ = max(h_.x - 2., 0.); pool_ = vec3(1., .97, .92) * uLamp * smoothstep(.3, 1.3, q2_) / (1. + pow(q2_ / 3.3, 2.7)) * exp(-h_.y * h_.y * .09); }
-          { vec3 wn_ = transformDirectionByInverseViewMatrix(normal, viewMatrix); float up_ = max(dot(wn_, vec3(.80, -.6, 0.)), 0.) + .25 * max(wn_.x, 0.); reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(1., .97, .92) * uLamp * up_ * smoothstep(.6, 2.2, vW.x) * 1.0 * smoothstep(0., .3, vAo); }
+          ${inst ? `reflectedLight.indirectSpecular = min(reflectedLight.indirectSpecular, vec3(mix(4., .022, uNight))); { vec2 lc_ = inCar(vW.xz) - vec2(2., 0.); float ld_ = length(lc_), la_ = lc_.y / max(lc_.x, .1); vec3 ln_ = transformDirectionByInverseViewMatrix(normal, viewMatrix); vec2 lb_ = normalize(uCar.xy - vW.xz); reflectedLight.directDiffuse += (diffuseColor.rgb * .8 + .035) * vec3(1., .97, .9) * uLamp * step(.2, lc_.x) * exp(-la_ * la_ * 2.2) * 26. / (3. + ld_ * ld_) * max(dot(ln_.xz, lb_), 0.) * smoothstep(2.1, .7, vW.y); }` : `if (rw_.y < -.01) { vec2 h_ = inCar(vW.xz + rw_.xz * (vW.y / -rw_.y)); so_ *= mix(1., mix(mix(.2, 1., mix(1., carSunV(h_, -carDir(uSun.xz) / max(uSun.y, .12)), uSunK)) * carAo(h_), 1., uApart), smoothstep(-.01, -.09, rw_.y)); float q2_ = max(h_.x - 2., 0.); pool_ = vec3(1., .97, .92) * uLamp * smoothstep(.3, 1.3, q2_) / (1. + pow(q2_ / 3.3, 2.7)) * exp(-h_.y * h_.y * .09); }
+          { vec3 wn_ = transformDirectionByInverseViewMatrix(normal, viewMatrix); wn_.xz = carDir(wn_.xz); float up_ = max(dot(wn_, vec3(.80, -.6, 0.)), 0.) + .25 * max(wn_.x, 0.); reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(1., .97, .92) * uLamp * up_ * smoothstep(.6, 2.2, vR.x) * 1.0 * smoothstep(0., .3, vAo); }
           reflectedLight.indirectSpecular += pool_ * .62 * (.04 + .96 * pow(1. - saturate(dot(normal, geometryViewDir)), 5.)) * smoothstep(.75, .05, roughnessFactor) * smoothstep(.05, .4, vAo);`}
           reflectedLight.indirectSpecular *= so_;
           #ifdef USE_CLEARCOAT
@@ -115,19 +132,19 @@ export async function createScene(canvas, opts = {}) {
       if (inst) f = f.replace('#include <color_fragment>', 'diffuseColor.rgb = vCol.rgb;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = max(vCol.a, .06);')
       if (atlas) f = f.replace('#include <emissivemap_fragment>', `
           vec2 q_ = fract(vMapUv); vec3 k_ = diffuseColor.rgb; float l_ = dot(k_, vec3(.3, .6, .1));
-          if (vW.x > 1.5 && q_.x < .578 && q_.y > .365 && q_.y < .55) {
+          if (vR.x > 1.5 && q_.x < .578 && q_.y > .365 && q_.y < .55) {
             float a_ = exp(-pow(length((q_ - vec2(.105, .452)) / vec2(.062, .034)), 4.)) + exp(-pow(length((q_ - vec2(.435, .455)) / vec2(.085, .05)), 4.)), b_ = exp(-pow(length((q_ - vec2(.32, .452)) / vec2(.055, .045)), 4.));
             float d_ = smoothstep(.55, .9, l_) * step(q_.y, .47);
             totalEmissiveRadiance += vec3(1., .93, .82) * uLamp * (a_ * (1.2 + 9. * l_) + b_ * 2.6 * l_ + d_ * 1.6 + l_ * .5);
             roughnessFactor = .12; diffuseColor.rgb = mix(vec3(l_), diffuseColor.rgb, .3) * vec3(.86, .82, .74);
           }
-          if (vW.x > .3 && vW.x < 1. && q_.x > .68 && q_.y < .12) { totalEmissiveRadiance += k_ * 1.5; roughnessFactor = .5; }
-          if (vW.x < -1.4 && q_.x < .58 && q_.y > .565 && q_.y < .75) { float r_ = smoothstep(.02, .2, k_.r - k_.g * 1.6); totalEmissiveRadiance += vec3(1.5, .035, .02) * r_ * uTail * (.35 + k_.r * 3.); roughnessFactor = .1; }`)
+          if (vR.x > .3 && vR.x < 1. && q_.x > .68 && q_.y < .12) { totalEmissiveRadiance += k_ * 1.5; roughnessFactor = .5; }
+          if (vR.x < -1.4 && q_.x < .58 && q_.y > .565 && q_.y < .75) { float r_ = smoothstep(.02, .2, k_.r - k_.g * 1.6); totalEmissiveRadiance += vec3(1.5, .035, .02) * r_ * uTail * (.35 + k_.r * 3.); roughnessFactor = .1; }`)
       if (glass) f = f.replace('void main() {', 'uniform float uOpen;\nvoid main() { if (uOpen > .5 && vW.z < -.60 && vW.z > -.93 && vW.x > -.42 && vW.x < 1.05 && vW.y > 1.) discard;').replace('#include <opaque_fragment>', `
           vec3 sp_ = totalSpecular * (1. - .93 * uOpen); float fr_ = pow(1. - saturate(dot(normal, geometryViewDir)), 5.); gl_FragColor = vec4(sp_ + totalDiffuse * diffuseColor.a, clamp(diffuseColor.a + fr_ * .75, 0., 1.));`).replace('#include <premultiplied_alpha_fragment>', '')
       s.fragmentShader = f
     }
-    m.customProgramCacheKey = () => 'lot' + +atlas + glass + +inst; return keep(m)
+    m.customProgramCacheKey = () => 'lot' + +atlas + glass + +inst + +car; return keep(m)
   }
   // atlas without the foreign-language screen and plate
   const fix = document.createElement('canvas'); fix.width = fix.height = 1024
@@ -136,10 +153,11 @@ export async function createScene(canvas, opts = {}) {
   const look = { // material number: [colour, roughness, metalness]
     1: [0x101114, 0.5, 0], 2: [0x0c0c0d, 0.6, 0], 4: [0x85878a, 0.4, 1], 5: [0xc9ccd0, 0.16, 1], 6: [0xd8dde2, 0.02, 1], 7: [0x0b0b0c, 0.34, 0], 12: [0x2a2a2c, 0.62, 0], 14: [0x1c1c1e, 0.6, 0], 18: [0x040405, 0.12, 0], 19: [0x2e2e2f, 0.86, 0], 10: [0x232326, 0.62, 0],
   }
+  const depthM = keep(new THREE.MeshDepthMaterial({ side: 2 })); depthM.onBeforeCompile = s => { Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>' + GLSL_PART).replace('#include <begin_vertex>', '#include <begin_vertex>\nint part_ = int(aPart + .5); transformed = partTurn(transformed, part_) + uPartT[part_].xyz;') }
   let aoAt = 0, paintM = null, paintTo = null; const BLACK = new THREE.Color(0.0042, 0.0046, 0.0058)
   for (const p of J.parts) {
     const m = J.mats[p.m], g = keep(new THREE.BufferGeometry())
-    g.setAttribute('position', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(new Int16Array(bin, p.p, p.n * 4), 4), 3, 0, true))
+    const pb = new THREE.InterleavedBuffer(new Int16Array(bin, p.p, p.n * 4), 4); g.setAttribute('position', new THREE.InterleavedBufferAttribute(pb, 3, 0, true)); g.setAttribute('aPart', new THREE.InterleavedBufferAttribute(pb, 1, 3, false))
     const N = new Int8Array(bin, p.nn, p.n * 4), a = new Uint8Array(aoRaw, aoAt, p.n), ao = new Uint8Array(p.n); aoAt += p.n
     const I = p.w === 2 ? new Uint16Array(bin, p.i, p.t) : new Uint32Array(bin, p.i, p.t)
     const cabin = [9, 10, 13, 14].includes(p.m) ? 84 : 0
@@ -151,11 +169,11 @@ export async function createScene(canvas, opts = {}) {
     if (p.u >= 0) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(bin, p.u, p.n * 2), 2))
     g.setIndex(new THREE.BufferAttribute(I, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 0.6)
     let mat
-    if (p.m === 8) mat = paintM = patch(new THREE.MeshPhysicalMaterial({ color: new THREE.Color(0.0042, 0.0046, 0.0058), roughness: 0.5, metalness: 0, specularIntensity: 0.22, clearcoat: 1, clearcoatRoughness: 0.03, side: 2 }))
-    else if (m.b) mat = patch(new THREE.MeshStandardMaterial({ color: p.m === 15 ? 0x000000 : 0x06090a, roughness: 0.02, metalness: 0, transparent: true, premultipliedAlpha: true, depthWrite: false, opacity: p.m === 15 ? 0.02 : 0.3, envMapIntensity: p.m === 15 ? 0.45 : 1, side: 2 }), { glass: 1 })
-    else { const l = look[p.m]; mat = patch(new THREE.MeshStandardMaterial({ color: m.t != null ? 0xffffff : l ? l[0] : new THREE.Color(m.c[0], m.c[1], m.c[2]), map: m.t != null ? maps[+m.t] : null, roughness: l ? l[1] : p.m === 0 ? 0.35 : 0.6, metalness: l ? l[2] : 0, side: 2 }), { atlas: p.m === 0 }) }
+    if (p.m === 8) mat = paintM = patch(new THREE.MeshPhysicalMaterial({ color: new THREE.Color(0.0042, 0.0046, 0.0058), roughness: 0.5, metalness: 0, specularIntensity: 0.22, clearcoat: 1, clearcoatRoughness: 0.03, side: 2 }), { car: true })
+    else if (m.b) mat = patch(new THREE.MeshStandardMaterial({ color: p.m === 15 ? 0x000000 : 0x06090a, roughness: 0.02, metalness: 0, transparent: true, premultipliedAlpha: true, depthWrite: false, opacity: p.m === 15 ? 0.02 : 0.3, envMapIntensity: p.m === 15 ? 0.45 : 1, side: 2 }), { glass: 1, car: true })
+    else { const l = look[p.m]; mat = patch(new THREE.MeshStandardMaterial({ color: m.t != null ? 0xffffff : l ? l[0] : new THREE.Color(m.c[0], m.c[1], m.c[2]), map: m.t != null ? maps[+m.t] : null, roughness: l ? l[1] : p.m === 0 ? 0.35 : 0.6, metalness: l ? l[2] : 0, side: 2 }), { atlas: p.m === 0, car: true }) }
     if (p.m === 11) mat.color.setScalar(3.2); if (p.m === 9 || p.m === 13) mat.color.setScalar(1.7)
-    const o = new THREE.Mesh(g, mat); o.scale.setScalar(J.R); o.name = 'm' + p.m; o.receiveShadow = !m.b; o.castShadow = !m.b && ![1, 6, 9, 10, 12, 14].includes(p.m); o.renderOrder = m.b ? 5 : 0; o.frustumCulled = false; jeep.add(o)
+    const o = new THREE.Mesh(g, mat); o.scale.setScalar(J.R); o.name = 'm' + p.m; o.receiveShadow = !m.b; o.castShadow = !m.b && ![1, 6, 9, 10, 12, 14].includes(p.m); o.renderOrder = m.b ? 5 : 0; o.frustumCulled = false; o.customDepthMaterial = depthM; jeep.add(o)
   }
   // plate inserts, like a dealer car: black with his name
   const plateC = document.createElement('canvas'); plateC.width = 512; plateC.height = 160
@@ -187,12 +205,16 @@ export async function createScene(canvas, opts = {}) {
     Object.assign(s.uniforms, U)
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <project_vertex>', '#include <project_vertex>\nvW = (modelMatrix * vec4(transformed, 1.)).xyz;')
     s.fragmentShader = s.fragmentShader.replace('#include <envmap_physical_pars_fragment>', envPars).replace('#include <common>', `#include <common>
-      varying vec3 vW; uniform sampler2D uConc, uWords; uniform sampler2D uCracks; uniform float uLamp, uTail, uPaint, uCap, uPool, uWordLen;
+      varying vec3 vW; uniform sampler2D uConc, uWords; uniform sampler2D uCracks; uniform float uFrost, uLamp, uTail, uPaint, uCap, uPool, uWordLen, uWet, uRain, uTime, uMirrorOn, uBulbN, uBulbK; uniform sampler2D uMirror; uniform mat4 uMirrorM; uniform vec4 uSpot, uBulb[${NBULB}];
 #ifndef USE_ENVMAP
 uniform float uNight;
 #endif
 ${GLSL_LOT}
-      float paintK, aoK, sunK2; vec3 bump_; float mottle_;
+      float paintK, aoK, sunK2, pud_; vec3 bump_; float mottle_; vec2 pc_;
+      float h21(vec2 p){ p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
+      float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * f * (f * (f * 6. - 15.) + 10.); return mix(mix(h21(i), h21(i + vec2(1., 0.)), f.x), mix(h21(i + vec2(0., 1.)), h21(i + 1.), f.x), f.y); }
+      // rings where drops land
+      vec2 rings(vec2 p, float s, float t){ vec2 q = p * s, id = floor(q), f = fract(q) - .5; float r = h21(id), k = t + r, n = floor(k), u = k - n; vec2 c = (vec2(h21(id + n * .37), h21(id.yx + n * .71)) - .5) * .5, d = f - c; float l = length(d) + 1e-4, w = l - u * .42; return d / l * sin(w * 70.) * exp(-w * w * 900.) * (1. - u) * step(.25, h21(id + n)); }
       // thin line that stays clean at any distance
       float ln(float d, float w, float fw){ return clamp((w - abs(d)) / max(fw, 1e-4) + .5, 0., 1.) * min(1., 2. * w / max(fw, 1e-4) + .0); }
       float rep(float v, float n){ return (fract(v / n + .5) - .5) * n; }
@@ -201,7 +223,7 @@ ${GLSL_LOT}
         float fall = smoothstep(.22, 1.15, d) / (1. + pow(d / 3.3, 2.7)); float nl = max(dot(n, normalize(l * vec3(1., 1.5, 1.))), 0.) / max(normalize(l * vec3(1., 1.5, 1.)).y, .02);
         return vec3(1., .985, .955) * g * fall * clamp(nl, 0., 2.6); }`)
       .replace('#include <map_fragment>', `
-      vec2 p = vW.xz; float dist = length(vViewPosition);
+      vec2 p = vW.xz; float dist = length(vViewPosition); pc_ = inCar(p);
       vec4 a = texture2D(uConc, p / 1.45), b = texture2D(uConc, mat2(.79, -.61, .61, .79) * p / 2.35 + .37), c = texture2D(uConc, mat2(.52, .85, -.85, .52) * p / 11.3), e = texture2D(uConc, p.yx / 41. + .2);
       float pick = smoothstep(.42, .58, c.g), det = mix(a.r, b.r, pick) - .5; float hgt = mix(a.b, b.b, pick);
       vec3 col = vec3(.462, .374, .256) * (1. + det * 2.3) * (.80 + .24 * c.g + .18 * e.g); col *= mix(vec3(1.03, 1., .95), vec3(.97, 1., 1.05), smoothstep(.3, .7, e.g));
@@ -219,26 +241,33 @@ ${GLSL_LOT}
       { vec2 qq = q + (vec2(a.r, b.r) - .5) * vec2(.0045, .003) + (vec2(b.b, a.b) - .5) * .002; float inQ = step(abs(q.x - .5), .5) * step(abs(q.y - .5), .5); wd = texture2D(uWords, clamp(qq, .002, .998)).r;
         float flake = hgt * .55 + c.g * .42 + b.g * .16 + d4.r * -.25; wd = smoothstep(.35, .65, wd) * mix(.24, .96, smoothstep(.40, .56, flake)) * uPaint * inQ; }
       paintK = max(li, wd); col = mix(col, vec3(.70, .69, .655) * (.93 + det * .8), paintK); mottle_ = a.b;
+      if (uFrost > 0.) { float sn_ = smoothstep(.20, .50, vn(p * .5 + 1.3) * .5 + vn(p * 1.7) * .28 + c.g * .3) * uFrost * mix(1., .35, carAo(pc_) < .75 ? 1. : 0.); col = mix(col, vec3(.80, .84, .90), sn_ * .9); }
+      if (uSpot.w > 0.) { vec2 sq = abs(p - uSpot.xy); float ed = max(sq.x - 2.72, sq.y - 1.32), yl = smoothstep(fw.y + .055, .055, abs(ed)) , fi = smoothstep(.02, -.02, ed) * (.5 + .5 * smoothstep(-.9, 0., ed)); vec3 yc = mix(vec3(1., .86, 0.), vec3(.15, 1., .35), uSpot.z); col = mix(col, yc * .8, max(yl * .95, fi * .20) * uSpot.w); totalEmissiveRadiance += yc * (yl * .55 + fi * .05) * uSpot.w * (.75 + .25 * sin(uTime * 3.)); }
+      pud_ = 0.; if (uWet > 0.) { float low_ = vn(p * .23 + 3.7) * .62 + vn(p * .61 + 9.1) * .28 + vn(p * 1.9) * .10; pud_ = smoothstep(.42, .70, low_ - (hgt - .5) * .16 - .04 * paintK) * uWet; col *= mix(1., mix(.62, .44, pud_), uWet); }
       col = mix(col, vec3(dot(col, vec3(.3, .55, .15))) * vec3(1.02, 1., .97), .45 * uNight); if (uCap > .5) col = mix(col, vec3(dot(col, vec3(.3, .55, .15))) * vec3(.90, 1., 1.16), .85); diffuseColor.rgb = col;
       // shade under and beside the cars
-      aoK = uCap > .5 ? 1. : carAo(p); sunK2 = 1.;
+      aoK = uCap > .5 ? 1. : mix(carAo(pc_), 1., uApart * .85); sunK2 = 1.;
       if (p.x < -11.) { float id = floor(p.y / ${SPOT} + .5); if (abs(id) < 5.5 && id != -2. && id != 3.) { vec2 lp = vec2(p.x - (${fl(ROWX)}), rep(p.y, ${SPOT})); aoK *= carAo(lp); } sunK2 = 1.; for (float k = -1.; k < 1.5; k += 1.) { float i2 = id + k; if (abs(i2) < 5.5 && i2 != -2. && i2 != 3.) sunK2 *= carSun(vec2(p.x - (${fl(ROWX)}), p.y - i2 * ${SPOT})); } }`)
       .replace('#include <normal_fragment_maps>', `
-      { float o = 1. / 1024.; vec2 u1 = p / 1.45; float k = smoothstep(14., 3., dist) * (1. - .55 * paintK); vec2 gr = vec2(a.b - texture2D(uConc, u1 + vec2(o, 0.)).b, a.b - texture2D(uConc, u1 + vec2(0., o)).b) * 1.5 * k; bump_ = normalize(vec3(gr.x, 1., gr.y)); normal = normalize((viewMatrix * vec4(bump_, 0.)).xyz); }`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, .72, paintK);')
+      { float o = 1. / 1024.; vec2 u1 = p / 1.45; float k = smoothstep(14., 3., dist) * (1. - .55 * paintK); vec2 gr = vec2(a.b - texture2D(uConc, u1 + vec2(o, 0.)).b, a.b - texture2D(uConc, u1 + vec2(0., o)).b) * 1.5 * k; gr *= 1. - .93 * pud_; if (uRain > 0. && dist < 16.) gr += (rings(p, 2.6, uTime * 1.5) + rings(p + 7.3, 4.1, uTime * 1.9) + rings(p.yx + 3.1, 6.3, uTime * 2.3) * .7) * uRain * mix(.05, .2, pud_) * smoothstep(12., 4., dist) * smoothstep(.022, .007, max(length(dFdx(p)), length(dFdy(p)))); bump_ = normalize(vec3(gr.x, 1., gr.y)); normal = normalize((viewMatrix * vec4(bump_, 0.)).xyz); }`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(mix(roughness, .72, paintK), mix(.27, .05, pud_), uWet);')
       .replace('#include <aomap_fragment>', `
-      reflectedLight.indirectDiffuse *= aoK * mix(vec3(1.), vec3(1.75, 1.35, 1.08), uSunK * uSunK); reflectedLight.indirectSpecular *= aoK * .5; reflectedLight.directDiffuse *= sunK2; reflectedLight.directSpecular *= sunK2 * .35;
+      reflectedLight.indirectDiffuse *= aoK * mix(vec3(1.), vec3(1.75, 1.35, 1.08), uSunK * uSunK); reflectedLight.indirectSpecular *= mix(aoK * .5, mix(aoK, 1., .5) * mix(.62, .9, pud_), uWet); reflectedLight.directDiffuse *= sunK2; reflectedLight.directSpecular *= sunK2 * .35;
       vec3 add = vec3(0.);
-      if (uLamp > 0.) add += (beam(p, .66, bump_) + beam(p, -.66, bump_)) * uLamp * 1.75;
-      if (uTail > 0.) { float dt = length(vec2(p.x + 2.1, max(abs(p.y) - .6, 0.))); add += vec3(1., .03, .015) * uTail * .20 * smoothstep(-1.9, -2.9, p.x) * smoothstep(0., .35, dt) / (1. + dt * dt * 2.2); }
+      vec3 bn_ = vec3(carDir(bump_.xz), bump_.y).xzy; if (uLamp > 0. && uApart < .5) add += (beam(pc_, .66, bn_) + beam(pc_, -.66, bn_)) * uLamp * 1.75;
+      if (uTail > 0.) { float dt = length(vec2(pc_.x + 2.1, max(abs(pc_.y) - .6, 0.))); add += vec3(1., .03, .015) * uTail * .20 * smoothstep(-1.9, -2.9, pc_.x) * smoothstep(0., .35, dt) / (1. + dt * dt * 2.2); }
       if (uPool > 0.) { vec2 P4[4]; P4[0] = vec2(-14.2, -16.4); P4[1] = vec2(-22., 9.); P4[2] = vec2(13., -17.); P4[3] = vec2(13., 17.); for (int i = 0; i < 4; i++) { float d2 = dot(p - P4[i], p - P4[i]); add += vec3(1., .80, .54) * uPool * 15. / pow(d2 + 22., 1.5); } }
-      reflectedLight.directDiffuse += diffuseColor.rgb * add * mix(1., aoK, .7);`)
+      if (uBulbN > 0.) { vec3 bl = vec3(0.); for (int i = 0; i < ${NBULB}; i++) { if (float(i) >= uBulbN) break; vec2 o = p - uBulb[i].xy; bl += vec3(1., .62, .26) * uBulb[i].z / (dot(o, o) * 5. + .10); } add += bl * uBulbK * .34; }
+      reflectedLight.directDiffuse += diffuseColor.rgb * add * mix(1., aoK, .7);
+      // the car and the lights seen again in the wet ground
+      if (uMirrorOn > 0.) { vec4 mp = uMirrorM * vec4(vW, 1.); vec2 mu = mp.xy / mp.w + bump_.xz * vec2(.10, .16) * (.4 + pud_); float in_ = step(0., min(mu.x, mu.y)) * step(max(mu.x, mu.y), 1.); vec4 m_ = textureLod(uMirror, clamp(mu, 0., 1.), mix(3.2, .5, pud_)) * in_; float F_ = .035 + .965 * pow(1. - saturate(dot(normal, geometryViewDir)), 5.), k_ = uWet * mix(.55, 1., pud_);
+        reflectedLight.indirectSpecular = reflectedLight.indirectSpecular * (1. - m_.a * k_) + m_.rgb * F_ * k_ * 1.25; }`)
   }
   const ground = new THREE.Mesh(keep(new THREE.CircleGeometry(78, 48)), groundM); ground.rotation.x = -PI / 2; ground.receiveShadow = true; ground.frustumCulled = false; scene.add(ground)
 
   // ---------- the real wall behind (from Garry's own footage) and trees around the lot ----------
   const backM = (map, glsl, extra) => keep(new THREE.ShaderMaterial({ transparent: true, toneMapped: false, side: 2, uniforms: { ...U, map: { value: map }, ...extra }, vertexShader: 'varying vec2 vUv; varying vec3 vW; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: `varying vec2 vUv; varying vec3 vW; uniform sampler2D map; uniform vec3 uWallTint; uniform float uPool, uNight; void main(){ ${glsl} gl_FragColor = c;\n#include <colorspace_fragment>\n}` }))
+    fragmentShader: `varying vec2 vUv; varying vec3 vW; uniform sampler2D map; uniform vec3 uWallTint; uniform float uPool, uNight, uGrey; void main(){ ${glsl} c.rgb = mix(c.rgb, vec3(dot(c.rgb, vec3(.3, .55, .15))) * .72 + vec3(.20, .225, .25) * (1. - uNight), uGrey * .62); gl_FragColor = c;\n#include <colorspace_fragment>\n}` }))
   const WALLX = -25.5, WK = 0.92, WM = 22.1134 * WK, HM = 6.732 * WK
   const wallT = keep(tex(iWall, { flip: true, an: aniso })), treeT = keep(tex(iTrees, { flip: true, an: 2 })); treeT.wrapS = THREE.MirroredRepeatWrapping
   const wallM = backM(wallT, `vec4 c = texture2D(map, vUv); if (vW.z < -${(1.35 * 22.1134 * 0.92 - 6.2 - 0).toFixed(1)} && vUv.y > .772) c.a = 0.; if (c.a < .01) discard; vec3 lamp = vec3(0.); for (int i = 0; i < 5; i++) { vec3 d = vW - vec3(${(WALLX + 0.5).toFixed(2)}, 3.0, -36. + float(i) * 11.); lamp += vec3(1., .74, .42) * exp(-length(d.zy * vec2(.55, .9))) * step(vW.y, 2.9); } c.rgb = c.rgb * (uWallTint + lamp * uPool * .55);`)
@@ -268,12 +297,74 @@ ${GLSL_LOT}
   // ---------- soft glow at the lamps ----------
   const GLOWS = [[1.95, 0.9, 0.67, 0], [1.95, 0.9, -0.67, 0], [-2.08, 0.99, 0.66, 1], [-2.08, 0.99, -0.66, 1], ...POLES.map(p => [p[0], 7.32, p[1], 2])]
   const glowM = keep(new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor, uniforms: U,
-    vertexShader: `attribute vec4 aG; varying vec2 vP; varying vec4 vC; uniform float uLamp, uTail, uPool; void main(){ vP = position.xy * 2.; vec4 m = viewMatrix * vec4(aG.xyz, 1.); vec3 to = normalize(cameraPosition - aG.xyz); float s = .5, k = 0.; vec3 c = vec3(1.);
+    vertexShader: `attribute vec4 aG; varying vec2 vP; varying vec4 vC; uniform float uLamp, uTail, uPool; uniform vec4 uCar, uPartT[${NPART}]; void main(){ vP = position.xy * 2.; vec3 g_ = aG.xyz; vec3 to = cameraPosition - g_; if (aG.w < 1.5) { g_ += uPartT[aG.w < .5 ? 2 : 7].xyz * 5.; g_ = vec3(uCar.x + g_.x * uCar.z - g_.z * uCar.w, g_.y, uCar.y + g_.x * uCar.w + g_.z * uCar.z); to = cameraPosition - g_; to.xz = vec2(to.x * uCar.z + to.z * uCar.w, to.z * uCar.z - to.x * uCar.w); } to = normalize(to); vec4 m = viewMatrix * vec4(g_, 1.); float s = .5, k = 0.; vec3 c = vec3(1.);
       if (aG.w < .5) { float f = max(dot(to, vec3(.996, .0, sign(aG.z) * .08)), 0.); k = uLamp * (.10 + .55 * pow(f, 6.)); s = .62 + .5 * pow(f, 8.); c = vec3(1., .93, .82); } else if (aG.w < 1.5) { k = uTail * .30 * pow(max(-to.x, 0.), 1.5); s = .7; c = vec3(1., .06, .04); } else { k = uPool * .8; s = 1.9; c = vec3(1., .80, .52); }
       vC = vec4(c * k, 1.); m.xy += position.xy * s; m.z += .22; gl_Position = projectionMatrix * m; }`,
     fragmentShader: 'varying vec2 vP; varying vec4 vC; void main(){ float r = length(vP); float g = exp(-r * r * 7.) * .55 + exp(-r * r * 60.) * .6; g *= smoothstep(1., .7, r); vec3 c = vC.rgb * g; gl_FragColor = vec4(c, max(c.r, max(c.g, c.b))); }' }))
   const glowG = keep(new THREE.InstancedBufferGeometry()); { const q = new THREE.PlaneGeometry(1, 1); glowG.index = q.index; glowG.setAttribute('position', q.attributes.position); glowG.setAttribute('aG', new THREE.InstancedBufferAttribute(new Float32Array(GLOWS.flat()), 4)); glowG.instanceCount = GLOWS.length }
   const glow = new THREE.Mesh(glowG, glowM); glow.frustumCulled = false; glow.renderOrder = 9; scene.add(glow)
+
+  // ---------- moving the parts ----------
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z), qT = new THREE.Quaternion(), eT = new THREE.Euler(), vT = V3(0, 0, 0)
+  const PIVOT = { hood: [1.05, 1.1, 0], nose: [1.9, 0.7, 0], doorFL: [0.78, 0.8, -0.8], doorFR: [0.78, 0.8, 0.8], doorRL: [-0.26, 0.8, -0.8], doorRR: [-0.26, 0.8, 0.8], gate: [-1.6, 1.5, 0], tail: [-1.9, 0.7, 0], roof: [-0.6, 1.55, 0], screen: [0.7, 1.3, 0], wheelFL: [1.27, 0.36, -0.75], wheelFR: [1.27, 0.36, 0.75], wheelRL: [-1.35, 0.36, -0.75], wheelRR: [-1.35, 0.36, 0.75], seats: [-0.2, 0.9, 0], steer: [0.37, 1.02, -0.335], fenderL: [1.3, 0.8, -0.8], fenderR: [1.3, 0.8, 0.8], shell: [0, 0.7, 0], engine: [1.5, 0.72, 0] }
+  const NAMES = [...(J.names || []), 'engine'], IDX = Object.fromEntries(NAMES.map((n, i) => [n, i]))
+  // shift in metres, turn in degrees about the part's own middle
+  function pose(name, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
+    const i = IDX[name]; if (i == null || i >= NPART) return
+    const c = PIVOT[name]; qT.setFromEuler(eT.set(rx * RAD, ry * RAD, rz * RAD, 'YXZ')); vT.fromArray(c).applyQuaternion(qT)
+    U.uPartQ.value[i].set(qT.x, qT.y, qT.z, qT.w); U.uPartT.value[i].set((c[0] - vT.x + x) / J.R, (c[1] - vT.y + y) / J.R, (c[2] - vT.z + z) / J.R, 0)
+  }
+  const partPoint = (name, out = V3(0, 0, 0)) => { const i = IDX[name], q = U.uPartQ.value[i], t = U.uPartT.value[i]; return out.fromArray(PIVOT[name]).applyQuaternion(qT.set(q.x, q.y, q.z, q.w)).add(vT.set(t.x, t.y, t.z).multiplyScalar(J.R)) }
+  const plates = [[frontPlate, 'nose', frontPlate.position.clone()], [rearPlate, 'gate', rearPlate.position.clone()]], plateTurn = plates.map(([o]) => o.quaternion.clone())
+  const settle = () => plates.forEach(([o, n, p], k) => { const i = IDX[n]; if (i == null) return; const q = U.uPartQ.value[i], t = U.uPartT.value[i]; qT.set(q.x, q.y, q.z, q.w); o.quaternion.copy(qT).multiply(plateTurn[k]); o.position.copy(p).applyQuaternion(qT).add(vT.set(t.x, t.y, t.z).multiplyScalar(J.R)) })
+  let engine = null, engineP = null
+  // the engine is only fetched where someone gets to see it
+  const addEngine = () => engineP ||= (async () => {
+    const buf = await unzip(await get('engine.bin', 149)), h = new DataView(buf), nv = h.getUint32(0, true), ni = h.getUint32(4, true), sc = h.getFloat32(8, true); if (dead) return
+    const P = new Int16Array(buf, 16, nv * 4), N = new Int8Array(buf, 16 + nv * 8, nv * 4), I = new Uint16Array(buf.slice(16 + nv * 12, 16 + nv * 12 + ni * 2)), ao = new Uint8Array(nv).fill(205), col = new Uint8Array(nv * 4), part = new Float32Array(nv).fill(19), L = [[92, 0.46], [20, 0.40], [120, 0.28], [10, 0.42]]
+    for (let i = 0; i < nv; i++) { const [c, ro] = L[P[i * 4 + 3]] || L[0]; col.set([c, c, c * 1.01, ro * 255], i * 4); ao[i] = 90 + 140 * clamp(0.5 + N[i * 4 + 1] / 254) }
+    const g = keep(new THREE.BufferGeometry()), k = 0.80 * sc, Q = new Float32Array(nv * 3); for (let i = 0; i < nv; i++) { Q[i * 3] = (P[i * 4] / 32767 * k + PIVOT.engine[0]) / J.R; Q[i * 3 + 1] = (P[i * 4 + 1] / 32767 * k + PIVOT.engine[1]) / J.R; Q[i * 3 + 2] = P[i * 4 + 2] / 32767 * k / J.R }
+    g.setAttribute('position', new THREE.BufferAttribute(Q, 3)); g.setAttribute('normal', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(N, 4), 3, 0, true)); g.setAttribute('aAo', new THREE.BufferAttribute(ao, 1, true)); g.setAttribute('aPart', new THREE.BufferAttribute(part, 1)); g.setAttribute('color', new THREE.BufferAttribute(col, 4, true)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.boundingSphere = new THREE.Sphere(V3(0, 0, 0), 0.6)
+    const m = patch(new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.85, roughness: 0.34, side: 2 }), { car: true })
+    engine = new THREE.Mesh(g, m); engine.scale.setScalar(J.R); engine.frustumCulled = false; engine.castShadow = engine.receiveShadow = true; engine.customDepthMaterial = depthM; engine.layers.enable(1); engine.visible = false; jeep.add(engine)
+    await renderer.compileAsync(scene, camera); shadowFor = ''; kick()
+  })().catch(() => {})
+
+  // ---------- rain and snow around the camera ----------
+  const DROPS = weak ? 700 : 1400, rainG = keep(new THREE.InstancedBufferGeometry()); { const q = new THREE.PlaneGeometry(1, 1), a = new Float32Array(DROPS * 4); let sd = 7; for (let i = 0; i < a.length; i++) a[i] = (sd = (sd * 16807) % 2147483647) / 2147483647; rainG.index = q.index; rainG.setAttribute('position', q.attributes.position); rainG.setAttribute('aR', new THREE.InstancedBufferAttribute(a, 4)); rainG.instanceCount = DROPS }
+  const rainM = keep(new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { ...U, uSnow: { value: 0 }, uAt: { value: V3(0, 0, 0) } },
+    vertexShader: `attribute vec4 aR; uniform vec3 uAt; uniform float uTime, uSnow, uRain, uLamp, uNight, uPool; uniform vec4 uCar; varying vec2 vP; varying vec4 vC;
+      void main(){ vec3 B = vec3(15., 8., 15.); float sp = mix(8.5 + aR.w * 3., .75 + aR.w * .5, uSnow); vec3 wind = mix(vec3(-1.5, 0., .7), vec3(-.7, 0., .3), uSnow);
+        vec3 s = aR.xyz * B + wind * uTime - vec3(0., sp * uTime, 0.); s.xz += uSnow * .35 * vec2(sin(uTime * .9 + aR.w * 40.), cos(uTime * .7 + aR.x * 50.)); vec3 w = mod(s - uAt, B) - B * .5 + uAt; w.y = mod(s.y, B.y);
+        vec3 dir = normalize(wind - vec3(0., sp, 0.)), to = cameraPosition - w; float d = length(to); vec3 side = normalize(cross(dir, to)); float th = mix(.0032 + .0011 * d, .016 + .016 * aR.w + .0022 * d, uSnow), len = mix(.34 + .2 * aR.w, th, uSnow); if (uSnow > .5) dir = normalize(cross(to, side));
+        vec3 p = w + side * position.x * th + dir * position.y * len; vP = position.xy * 2.;
+        vec2 l = vec2(dot(w.xz - uCar.xy, uCar.zw), dot(w.xz - uCar.xy, vec2(-uCar.w, uCar.z))) - vec2(2., 0.); float cone = step(0., l.x) * exp(-pow(l.y / (l.x * .55 + .5), 2.)) * 5. / (1. + l.x * l.x * .12) * smoothstep(3., .6, w.y) * uLamp * uNight;
+        float a = mix(mix(.26, .085, uNight), mix(.85, .4, uNight), uSnow) + cone * .10; a *= smoothstep(.5, 1.6, d) * smoothstep(12., 6., d) * smoothstep(0., .25, w.y); a *= max(uRain, uSnow);
+        vC = vec4(mix(vec3(.86, .91, .97), vec3(.82, .86, .95), uNight) * a, a * .8); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
+    fragmentShader: 'varying vec2 vP; varying vec4 vC; uniform float uSnow; void main(){ float e = mix((1. - vP.x * vP.x) * smoothstep(1., .2, abs(vP.y)), smoothstep(1., .1, length(vP)), uSnow); gl_FragColor = vC * e; }' }))
+  const rain = new THREE.Mesh(rainG, rainM); rain.frustumCulled = false; rain.renderOrder = 12; rain.visible = false; scene.add(rain)
+
+  // ---------- one light per note ----------
+  const bulbG = keep(new THREE.InstancedBufferGeometry()), bulbA = new Float32Array(NBULB * 4); { const q = new THREE.PlaneGeometry(1, 1); bulbG.index = q.index; bulbG.setAttribute('position', q.attributes.position); bulbG.setAttribute('aB', new THREE.InstancedBufferAttribute(bulbA, 4)); bulbG.instanceCount = 0 }
+  const bulbM = keep(new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor, uniforms: U,
+    vertexShader: 'attribute vec4 aB; uniform float uBulbK; varying vec2 vP; varying float vK; void main(){ vP = position.xy * 2.; vK = aB.w * uBulbK; vec4 m = viewMatrix * vec4(aB.x, aB.y, aB.z, 1.); m.xy += position.xy * .62; gl_Position = projectionMatrix * m; }',
+    fragmentShader: 'varying vec2 vP; varying float vK; void main(){ float r = length(vP); float core = smoothstep(.085, .045, r), halo = exp(-r * r * 26.) * .55 + exp(-r * 5.) * .22; halo *= smoothstep(1., .55, r); vec3 c = (vec3(1., .93, .78) * core * 1.2 + vec3(1., .58, .2) * halo) * vK; gl_FragColor = vec4(c, clamp(core * min(vK, 1.) + max(c.r, c.g) * .35, 0., 1.)); }' }))
+  const bulbs = new THREE.Mesh(bulbG, bulbM); bulbs.frustumCulled = false; bulbs.renderOrder = 10; bulbs.visible = false; bulbs.layers.enable(1); scene.add(bulbs)
+  // the spots: a loose spiral around the front of the Jeep, never on top of it
+  const BULBS = Array.from({ length: NBULB }, (_, i) => { const a = -62 + (i * 137.5) % 236, r = 2.75 + 0.62 * Math.sqrt(i) + (i % 3) * 0.35; return [0.5 + r * cos(a * RAD), 0.085, -r * sin(a * RAD) * 0.95] })
+  const lit = new Float32Array(NBULB)
+
+  // ---------- the wet ground's mirror ----------
+  const mirrorCam = new THREE.PerspectiveCamera(), UPDOWN = V3(0, 1, 0); mirrorCam.layers.set(1); let mirrorT = null
+  for (const o of jeep.children) o.layers.enable(1); glow.layers.enable(1); sun.layers.enable(1)
+  function mirror() {
+    const mw = Math.round(clamp(W * dpr * 0.5, 200, weak ? 512 : 1024)), mh = Math.round(clamp(mw * H / W, 160, 1100))
+    if (!mirrorT) { mirrorT = keep(new THREE.WebGLRenderTarget(mw, mh, { type: THREE.HalfFloatType, samples: weak ? 0 : 2, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter })) ; U.uMirror.value = mirrorT.texture } else if (mirrorT.width !== mw || mirrorT.height !== mh) mirrorT.setSize(mw, mh)
+    const p = camera.position; mirrorCam.position.set(p.x, -p.y, p.z); camera.getWorldDirection(vT); mirrorCam.up.copy(UPDOWN).applyQuaternion(camera.quaternion); mirrorCam.up.y *= -1; mirrorCam.lookAt(p.x + vT.x, -p.y - vT.y, p.z + vT.z); mirrorCam.updateMatrixWorld(); mirrorCam.projectionMatrix.copy(camera.projectionMatrix); mirrorCam.projectionMatrix.elements[8] *= -1; mirrorCam.projectionMatrixInverse.copy(mirrorCam.projectionMatrix).invert()
+    U.uMirrorM.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(mirrorCam.projectionMatrix).multiply(mirrorCam.matrixWorldInverse)
+    const nu = renderer.shadowMap.needsUpdate; renderer.shadowMap.needsUpdate = false; U.uMirrorOn.value = 0
+    renderer.setRenderTarget(mirrorT); renderer.clear(); renderer.render(scene, mirrorCam); renderer.setRenderTarget(null); renderer.shadowMap.needsUpdate = nu
+  }
 
   // ---------- Garry's shadow (he himself is a photo on the page) ----------
   const gc = document.createElement('canvas'); gc.width = 256; gc.height = 805
@@ -310,11 +401,11 @@ ${GLSL_LOT}
   let shadowFor = ''
   function apply(t) { // t of the drive; 0 is the bright day used by the other shots
     const n = nightAt(t), low = smooth(0.2, 0.5, t), k = 5.4 * (1 - smooth(0.34, 0.52, t)), warm = smooth(0.24, 0.46, t)
-    setSun(lerp(SUN[0], -34, low), lerp(SUN[1], 5, low), k, [1, lerp(0.945, 0.52, warm), lerp(0.84, 0.22, warm)])
+    const gy = U.uGrey.value; setSun(lerp(SUN[0], -34, low), lerp(SUN[1], 5, low), k * (1 - 0.93 * gy), [1, lerp(lerp(0.945, 0.52, warm), 1, gy), lerp(lerp(0.84, 0.22, warm), 1, gy)])
     U.uNight.value = n; const d = 1 - smooth(0.36, 0.61, t), w = 1 - smooth(0.26, 0.56, t), pk = smooth(0.28, 0.42, t) * (1 - n)
     U.uEnvTint.value.setRGB(lerp(1, 1.42, pk) * lerp(0.4, 1, d), lerp(1, 1.2, pk) * lerp(0.4, 1, d), lerp(1, 1.3, pk) * lerp(0.5, 1, d))
     U.uWallTint.value.setRGB(lerp(0.030, 1, w) * lerp(1, 0.98, pk), lerp(0.040, 1, w) * lerp(1, 0.74, pk), lerp(0.085, 1, w) * lerp(1, 0.68, pk))
-    U.uLamp.value = lampAt(t, reducedMotion); U.uTail.value = U.uLamp.value; U.uPaint.value = t < 0.57 ? 0 : smooth(0, 0.45, U.uLamp.value); U.uPool.value = smooth(0.44, 0.56, t)
+    U.uLamp.value = S.lamp ?? lampAt(t, reducedMotion); U.uTail.value = U.uLamp.value; U.uPaint.value = t < 0.57 ? 0 : smooth(0, 0.45, U.uLamp.value); U.uPool.value = smooth(0.44, 0.56, t)
     scene.userData.heads.color.setRGB(lerp(0.75, 4, U.uPool.value), lerp(0.75, 3.2, U.uPool.value), lerp(0.73, 2.1, U.uPool.value))
   }
 
@@ -323,7 +414,7 @@ ${GLSL_LOT}
   const words = len => [[WORD.x0, 0, -WORD.w / 2], [WORD.x0, 0, WORD.w / 2], [WORD.x0 + len, 0, -WORD.w / 2], [WORD.x0 + len, 0, WORD.w / 2]]
   let W = 1, H = 1, dpr = 1
   const v3 = new THREE.Vector3(), M4 = new THREE.Matrix4(), UP = new THREE.Vector3(0, 1, 0)
-  const S = { shot: 'hero', t: 0, frame: null, horizonY: null, personPx: null, personX: null, angle: 'front', pointer: { x: 0, y: 0 }, az: 38, el: 6, paint: null }
+  const S = { shot: 'hero', t: 0, frame: null, horizonY: null, personPx: null, personX: null, angle: 'front', pointer: { x: 0, y: 0 }, az: 38, el: 6, paint: null, day: 0, lamp: null, shake: 0, wet: 0, rain: 0, snow: 0, grey: 0, car: null, spot: null, tall: 0, view: 0 }
   const around = (az, r, h) => [r * cos(az * RAD), h, -r * sin(az * RAD)] // az from the nose towards the driver's side
   const frameOf = () => { const f = S.frame || {}; const w = clamp(num(f.w, W * 0.92), 40, 9999), h = clamp(num(f.h, H * 0.7), 40, 9999); return { x: num(f.x, (W - w) / 2), y: num(f.y, (H - h) / 2), w, h } }
   // focal length and picture centre that put the points neatly inside the frame
@@ -378,14 +469,59 @@ ${GLSL_LOT}
   }
   const straight = (a, b, k) => ({ pos: a.pos.map((v, i) => lerp(v, b.pos[i], k)), tgt: a.tgt.map((v, i) => lerp(v, b.tgt[i], k)), f: exp(lerp(Math.log(a.f), Math.log(b.f), k)), cx: lerp(a.cx, b.cx, k), cy: lerp(a.cy, b.cy, k), near: min(a.near || 0.08, b.near || 0.08) })
 
+  // ---------- the Jeep in pieces ----------
+  // where each part floats when everything is apart: shift in metres, turn in degrees
+  const APART = { hood: [0.25, 1.05, 0, 0, 0, 14], nose: [1.15, 0.02, 0, 0, 0, -4], doorFL: [0.30, 0.12, -1.25, 0, -16, 0], doorFR: [0.30, 0.12, 1.25, 0, 16, 0], doorRL: [-0.45, 0.12, -1.15, 0, 10, 0], doorRR: [-0.45, 0.12, 1.15, 0, -10, 0], gate: [-1.15, 0.42, 0, 0, 0, 12], tail: [-1.0, -0.06, 0, 0, 0, 5], roof: [-0.25, 1.5, 0, 0, 0, -3], screen: [0.62, 1.12, 0, 0, 0, 8], wheelFL: [0.40, -0.02, -1.05, 0, 14, 0], wheelFR: [0.40, -0.02, 1.05, 0, -14, 0], wheelRL: [-0.35, -0.02, -1.05, 0, -10, 0], wheelRR: [-0.35, -0.02, 1.05, 0, 10, 0], seats: [-0.05, 0.98, 0, 0, 0, 0], steer: [0.30, 0.98, -0.10, 0, 0, 0], fenderL: [0.40, 0.30, -0.72, 0, -8, 0], fenderR: [0.40, 0.30, 0.72, 0, 8, 0], engine: [0.10, 0.62, 0, 0, 0, 0], shell: [0, 0.16, 0, 0, 0, 0] }
+  // the stops: which parts step forward, from where we look, and the points that must fit in the picture
+  const STOPS = [
+    { parts: ['doorFL', 'doorRL'], az: 70, h: 0.95, r: 7.6, out: [0, 0.16, -0.55], spin: [0, -8, 0], box: [[-1.6, 0.15, -2.6], [1.5, 1.9, -1.8]] },
+    { parts: ['engine'], az: 44, h: 1.25, r: 6.6, out: [0.55, 0.62, -0.75], spin: [0, 60, 0], box: [[1.5, 1.05, -1.25], [2.8, 2.5, -0.35]] },
+    { parts: ['seats'], az: 58, h: 1.55, r: 6.8, out: [0.15, 0.62, -0.35], spin: [0, 34, 0], box: [[-0.95, 1.7, -1.05], [0.75, 3.2, 0.45]] },
+    { parts: ['wheelFL', 'wheelRL'], az: 58, h: 0.55, r: 6.6, out: [0.25, 0.42, -0.95], spin: [0, -14, 220], box: [[1.25, 0.1, -3.1], [2.65, 1.5, -2.5]] },
+    { parts: ['nose'], az: 24, h: 0.72, r: 7.2, out: [0.65, 0.16, 0], spin: [0, -10, 0], box: [[2.7, 0.2, -1.05], [4.1, 1.35, 1.05]] },
+    { parts: ['steer'], az: 62, h: 1.7, r: 6.6, out: [0.25, 0.42, -0.72], spin: [0, 30, 70], box: [[0.35, 1.9, -1.55], [1.35, 2.85, -0.75]] },
+  ]
+  const A0 = 0.11, A1 = 0.90, WIDTH = (A1 - A0) / STOPS.length
+  const stopAt = (t, i) => { const c = A0 + WIDTH * i, e = 0.022; return smooth(c - e, c + e, t) * (1 - smooth(c + WIDTH - e, c + WIDTH + e, t)) }
+  function apartPose(t, now) {
+    const e = smooth(0.015, A0 - 0.01, t) * (1 - smooth(A1 + 0.005, 0.965, t)), tall = S.tall, bob = reducedMotion ? 0 : now / 1000
+    U.uApart.value = smooth(0.05, 0.6, e); if (engine) engine.visible = e > 0.02
+    for (const n in APART) {
+      const [x, y, z, a, b, c] = APART[n], i = IDX[n], k = clamp(e * 1.25 - (i % 5) * 0.05), s = k * k * (3 - 2 * k); let f = 0, st = null
+      STOPS.forEach((q, j) => { if (q.parts.includes(n)) { f = stopAt(t, j); st = q } })
+      const fl = sin(bob * 0.9 + i * 1.7) * 0.022 * s, w = f * s, m = i % 2 ? 1 : -1, wheel = n.startsWith('wheel')
+      pose(n, x * s * (1 - 0.22 * tall) + (st ? st.out[0] * w * (st.parts[1] === n ? -1 : 1) : 0), y * s * (1 + 0.28 * tall) + fl + (st ? st.out[1] * w : 0), z * s * (1 - 0.18 * tall) + (st ? st.out[2] * w : 0), a * s + fl * 40 * m, b * s + (st ? st.spin[1] * w : 0), c * s + (st ? st.spin[2] * w * (wheel ? 1 : 0.35) : 0) - (wheel ? s * 60 : 0))
+    }
+    settle(); return e
+  }
+  const ALLBOX = [[-3.3, 0, -2.3], [3.4, 3.0, 2.3]], corners = ([a, b]) => { const o = []; for (const x of [a[0], b[0]]) for (const y of [a[1], b[1]]) for (const z of [a[2], b[2]]) o.push([x, y, z]); return o }
+  function apartCam(t) {
+    const e = smooth(0, A0, t) * (1 - smooth(A1, 1, t)); let az = 0, h = 0, r = 0, tw = [0, 0, 0], W0 = 0
+    const list = [[{ az: t < 0.5 ? 56 : 42, h: 0.9, r: 7.6, box: ALLBOX }, 1e-3 + (1 - smooth(A0 - 0.02, A0 + 0.035, t)) + smooth(A1 - 0.03, A1 + 0.03, t)], ...STOPS.map((q, i) => [q, stopAt(t, i)])], F = []
+    for (const [q, w] of list) { if (w < 1e-4) continue; const b = q.box, c = [0, 1, 2].map(i => (b[0][i] + b[1][i]) / 2 * (q.box === ALLBOX && i !== 1 ? 0 : 0.55) + (i === 1 ? 0.45 : 0)); az += q.az * w; h += q.h * w; r += q.r * w; c.forEach((v, i) => { tw[i] += v * w }); W0 += w; F.push([q, w]) }
+    az /= W0; h /= W0; r /= W0; tw = tw.map(v => v / W0); const pos = around(az, r, h), fr = frameOf(), o = { pos, tgt: tw, f: 0, cx: 0, cy: 0, near: 0.1 }; let lf = 0
+    for (const [q, w] of F) { const wide = q.box === ALLBOX, a = fit(pos, tw, wide ? (e < 1 ? corners(ALLBOX).map((p, i) => p.map((v, k) => lerp(corners([[-2.3, 0, -1], [2.3, 1.7, 1]])[i][k], v, e))) : corners(ALLBOX)) : corners(q.box), fr); if (!wide) { const k = 0.86, mx = fr.x + fr.w / 2, my = fr.y + fr.h / 2; a.f *= k; a.cx = mx + (a.cx - mx) * k; a.cy = my + (a.cy - my) * k } lf += Math.log(a.f) * w; o.cx += a.cx * w; o.cy += a.cy * w }
+    o.f = exp(lf / W0); o.cx /= W0; o.cy /= W0; return o
+  }
+
+  // ---------- driving ----------
+  const chase = { x: 0, z: 0, h: 0, on: false }
+  function parkCam(dt) {
+    const c = S.car || { x: 0, z: 0, h: 0 }, k = chase.on && !cut ? 1 - exp(-dt * 3.2) : 1; chase.on = true; let d = c.h - chase.h; d -= 2 * PI * Math.round(d / (2 * PI)); chase.h += d * k; chase.x = lerp(chase.x, c.x, chase.on ? min(1, k * 2.2) : 1); chase.z = lerp(chase.z, c.z, min(1, k * 2.2))
+    const tall = W < H, v = S.view, fx = cos(chase.h), fz = sin(chase.h), back = lerp(tall ? 7.6 : 7.0, 1.2, v), up = lerp(tall ? 6.2 : 4.3, 15, v), a = tall ? 3.0 : 3.4, px = clamp(chase.x - fx * back, -24.2, 40)
+    const f = (tall ? 0.82 : 0.86) * min(W * (tall ? 1.12 : 0.8), H); return { pos: [px, up, chase.z - fz * back], tgt: [chase.x + fx * lerp(a, 0.4, v), 0.3, chase.z + fz * lerp(a, 0.4, v)], f, cx: W / 2, cy: H * (tall ? 0.46 : 0.5), near: 0.2 }
+  }
+  const nightCam = () => { const fr = frameOf(), tall = W < H; return { ...fit(around(tall ? 30 : 34, tall ? 11.5 : 10.5, tall ? 5.0 : 3.7), [0.8, 0.45, 0], [...CAR, ...BULBS.slice(0, clamp(S.notes || 0, 2, NBULB))], fr), near: 0.2 } }
+  const toScreen = v => { vT.copy(v).project(camera); return { x: (vT.x + 1) / 2 * W, y: (1 - vT.y) / 2 * H, on: vT.z < 1 } }
+
   // ---------- running ----------
-  let on = false, raf = 0, dirty = true, last = 0, tShow = 0, azShow = 38, elShow = 6, glide = null, cut = true, dead = false; const pShow = { x: 0, y: 0 }
+  let shaking = false, parted = false, away = false, dayShow = 0, on = false, raf = 0, dirty = true, last = 0, tShow = 0, azShow = 38, elShow = 6, glide = null, cut = true, dead = false; const pShow = { x: 0, y: 0 }
   const api = { lost: false, frames: 0, ms: 0, renderer, camera }
   function poseShadow(day) {
     // the shadow picture only covers what matters, and is only redrawn when the sun or he moves
-    const hero = S.shot === 'hero', key = [hero && garry.position.x.toFixed(3) + garry.position.z.toFixed(3), sun.position.x.toFixed(2), sun.position.y.toFixed(2), sun.position.z.toFixed(2)].join()
+    const hero = S.shot === 'hero', ap = S.shot === 'apart', cx = S.shot === 'park' && S.car ? S.car.x : 0, cz = S.shot === 'park' && S.car ? S.car.z : 0, key = [hero && garry.position.x.toFixed(3) + garry.position.z.toFixed(3), sun.position.x.toFixed(2), sun.position.y.toFixed(2), sun.position.z.toFixed(2)].join()
     garry.visible = hero; if (key === shadowFor || day <= 0) return; shadowFor = key
-    const c = sun.shadow.camera, r = hero ? 5.2 : 4.4; sun.target.position.set(hero ? 1.0 : -0.6, 0, hero ? garry.position.z * 0.35 : 0.3); sun.position.add(sun.target.position); sun.target.updateMatrixWorld(); c.left = -r; c.right = r; c.top = hero ? 4.6 : 3.4; c.bottom = hero ? -4.6 : -3.4; c.near = 1; c.far = 30; c.updateProjectionMatrix(); renderer.shadowMap.needsUpdate = true
+    const c = sun.shadow.camera, r = hero ? 5.2 : ap ? 6.2 : 4.4; sun.target.position.set(cx + (hero ? 1.0 : -0.6), 0, cz + (hero ? garry.position.z * 0.35 : 0.3)); sun.position.add(sun.target.position); sun.target.updateMatrixWorld(); c.left = -r; c.right = r; c.top = hero ? 4.6 : ap ? 5.4 : 3.4; c.bottom = hero ? -4.6 : ap ? -5.4 : -3.4; c.near = 1; c.far = 30; c.updateProjectionMatrix(); renderer.shadowMap.needsUpdate = true
   }
   function draw(now) {
     const dt = clamp((now - last) / 1000, 0, 0.1); last = now; let more = false
@@ -393,23 +529,36 @@ ${GLSL_LOT}
     tShow = ease(tShow, S.t, 14); pShow.x = ease(pShow.x, reducedMotion ? 0 : S.pointer.x, 5); pShow.y = ease(pShow.y, reducedMotion ? 0 : S.pointer.y, 5)
     let cam
     if (paintTo) { const c = paintM.color, k = reducedMotion ? 1 : 1 - exp(-dt * 7); c.lerp(paintTo, k); if (abs(c.r - paintTo.r) + abs(c.g - paintTo.g) + abs(c.b - paintTo.b) < 0.002) { c.copy(paintTo); paintTo = null } else more = true }
+    if (S.shot !== 'apart' && parted) { parted = false; U.uApart.value = 0; for (const n of NAMES) pose(n); if (engine) engine.visible = false; settle(); shadowFor = '' }
+    const moved = S.shot === 'park' && S.car; if (moved) { const c = S.car; jeep.position.set(c.x, 0, c.z); jeep.rotation.y = -c.h; U.uCar.value.set(c.x, c.z, cos(c.h), sin(c.h)); for (const w of ['wheelFL', 'wheelFR', 'wheelRL', 'wheelRR']) pose(w, 0, 0, 0, 0, w[5] === 'F' ? -(c.steer || 0) / RAD : 0, -(c.roll || 0) / RAD); away = true } else if (away) { away = false; jeep.position.set(0, 0, 0); jeep.rotation.y = 0; U.uCar.value.set(0, 0, 1, 0); for (const n of NAMES) pose(n) }
+    if (S.shake > 0 && S.shot === 'hero') { const k = S.shake * 0.0022; jeep.rotation.x = k * sin(now * 0.071); jeep.position.y = k * 0.9 * sin(now * 0.093 + 1); shaking = true; more = true } else if (shaking) { shaking = false; jeep.rotation.x = 0; jeep.position.y = 0 }
+    const out = ['hero', 'drive', 'park'].includes(S.shot), wx = out ? S.rain : 0, sn = out ? S.snow : 0
+    U.uGrey.value = out ? S.grey : 0; U.uRain.value = wx; rainM.uniforms.uSnow.value = sn > 0 ? 1 : 0; U.uFrost.value = sn; U.uWet.value = S.shot === 'lights' ? 1 : out ? S.wet : 0; rain.visible = wx > 0 || sn > 0
+    U.uSpot.value.set(...(S.shot === 'park' && S.spot ? [S.spot.x, S.spot.z, S.spot.done ? 1 : 0, 1] : [0, 0, 0, 0])); bulbs.visible = S.shot === 'lights'; U.uBulbN.value = 0
+    if (!reducedMotion && (rain.visible || S.shot === 'park' || S.shot === 'apart' || bulbs.visible)) { U.uTime.value = (now / 1000) % 600; more = true }
     if (S.shot === 'drive') { apply(tShow); cam = driveCam(tShow) }
+    else if (S.shot === 'apart') { apply(0); setSun(24, 40, 4.6); parted = true; apartPose(tShow, now); cam = apartCam(tShow); shadowFor = '' }
+    else if (S.shot === 'park') { apply(S.day); U.uPaint.value = 0; cam = parkCam(dt); shadowFor = '' }
+    else if (S.shot === 'lights') {
+      apply(0.8); U.uPaint.value = 0; U.uLamp.value = U.uTail.value = 0.32; U.uPool.value = 0.22; cam = nightCam(); const n = min(NBULB, S.notes || 0); bulbG.instanceCount = n; U.uBulbN.value = n; U.uBulbK.value = 1
+      for (let i = 0; i < n; i++) { const go = S.pick === i ? 1.75 : S.pick >= 0 ? 0.55 : 1; lit[i] = ease(lit[i], go, 3.2); const fl = reducedMotion ? 1 : 0.94 + 0.06 * sin(now / 1000 * (2.1 + i % 4 * 0.5) + i * 2.4), [x, y, z] = BULBS[i]; bulbA.set([x, y, z, lit[i] * fl], i * 4); U.uBulb.value[i].set(x, z, lit[i] * fl, 0) } bulbG.attributes.aB.needsUpdate = true
+    }
     else if (S.shot === 'free') { azShow = ease(azShow, S.az, 9); elShow = ease(elShow, S.el, 9); apply(tShow); U.uWordLen.value = 4.4; cam = freeCam(azShow, elShow) }
     else {
-      apply(0)
       if (S.shot === 'angle') {
+        apply(0)
         setSun(38, 44, 5.0)
         const goal = solve(S.angle); if (cut || reducedMotion || !glide) glide = { to: S.angle, from: goal, k: 1 }
         else if (glide.to !== S.angle) glide = { to: S.angle, from: { ...glide.now }, k: 0 }
         if (glide.k < 1) { glide.k = min(1, glide.k + dt / 0.95); more = true }
         const k = glide.k, e = k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2; cam = k >= 1 ? goal : between(glide.from, goal, e)
         cam.az = (atan2(-cam.pos[2], cam.pos[0]) / RAD + 360) % 360; cam.r = hypot(cam.pos[0], cam.pos[2]); cam.in = k >= 1 ? goal.in : cam.r < 1.3 && abs(cam.pos[2]) < 1.2; glide.now = cam
-      } else cam = heroCam(tShow, pShow)
+      } else { dayShow = ease(dayShow, S.day, S.slow || 2.2); apply(dayShow); U.uPaint.value = 0; cam = heroCam(tShow, pShow) }
     }
     if (S.shot !== 'angle') glide = null
     wall.position.z = S.shot === 'hero' && W >= 700 ? -8 : 6.2 // on wide screens the building would cover the end of his name
     { const low = S.shot === 'hero' ? lerp(1, 0.6, clamp((W / H - 0.8) / 0.6)) : 1; if (trees.scale.y !== low) { trees.scale.y = low; trees.position.y = treeH * low / 2 - 0.25 } } // the name stands above the trees on wide screens
-    cut = false; U.uOpen.value = S.shot === 'angle' && hypot(cam.pos[0], cam.pos[2]) < 2 ? 1 : 0; aim(cam); poseShadow(sun.intensity); renderer.render(scene, camera); api.frames++; return more
+    cut = false; U.uOpen.value = S.shot === 'angle' && hypot(cam.pos[0], cam.pos[2]) < 2 ? 1 : 0; aim(cam); poseShadow(sun.intensity); rainM.uniforms.uAt.value.copy(camera.position); const wet = U.uWet.value > 0.01; if (wet) mirror(); U.uMirrorOn.value = wet ? 1 : 0; renderer.render(scene, camera); api.frames++; try { opts.onFrame && opts.onFrame(api, now) } catch {} return more
   }
   // A phone that can't keep up gets a slightly softer picture instead of a stuttering one.
   let eased = 1, pace = 16, paced = 0, chained = false
@@ -423,7 +572,9 @@ ${GLSL_LOT}
   function resize() { if (dead) return; W = max(1, canvas.clientWidth || innerWidth); H = max(1, canvas.clientHeight || innerHeight); dpr = max(0.8, min(devicePixelRatio || 1, weak ? 1.5 : 2) * eased); renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); shadowFor = ''; if (on) { last = performance.now() - 16; dirty = false; if (draw(performance.now())) kick() } else dirty = true }
   function set(o) {
     if (!o || typeof o !== 'object' || dead) return
-    if (['hero', 'drive', 'angle', 'free'].includes(o.shot) && o.shot !== S.shot) { S.shot = o.shot; cut = true }
+    if (['hero', 'drive', 'angle', 'free', 'apart', 'park', 'lights'].includes(o.shot) && o.shot !== S.shot) { S.shot = o.shot; cut = true }
+    for (const k of ['shake', 'day', 'wet', 'rain', 'snow', 'grey', 'tall', 'view', 'notes', 'slow']) if (k in o) S[k] = num(+o[k], S[k] || 0)
+    if ('lamp' in o) S.lamp = o.lamp === null ? null : clamp(num(+o.lamp, 0)); if ('pick' in o) S.pick = num(+o.pick, -1); if ('car' in o) S.car = o.car; if ('spot' in o) S.spot = o.spot
     if ('t' in o) S.t = clamp(num(+o.t, S.t)); if ('az' in o) S.az = num(+o.az, S.az); if ('el' in o) S.el = clamp(num(+o.el, S.el), 0, 38); if (o.paint) paintTo = o.paint === 'black' ? BLACK.clone() : new THREE.Color(o.paint); if (o.frame && typeof o.frame === 'object') S.frame = o.frame; else if (o.frame === null) S.frame = null
     for (const k of ['horizonY', 'personPx', 'personX']) if (k in o) S[k] = num(o[k], S[k]); if (Object.hasOwn(SHOTS, o.angle)) S.angle = o.angle
     if (o.pointer && typeof o.pointer === 'object') S.pointer = { x: clamp(num(o.pointer.x, 0), -1, 1), y: clamp(num(o.pointer.y, 0), -1, 1) }
@@ -434,10 +585,11 @@ ${GLSL_LOT}
   canvas.addEventListener('webglcontextlost', onLost); canvas.addEventListener('webglcontextrestored', onBack)
   Object.assign(api, {
     set, resize, start() { if (on || dead) return; on = true; last = performance.now() - 16; kick() }, stop() { on = false; cancelAnimationFrame(raf); raf = 0 },
+    addEngine, bulb: i => toScreen(vT.fromArray(BULBS[i]).clone()), point: n => toScreen(partPoint(n, V3(0, 0, 0))), stops: { from: A0, to: A1, n: STOPS.length }, today: () => dayShow, jump() { cut = true; kick() },
     // the picture with every change finished, sky left see-through
     snap(paintInto) { if (dead || api.lost) return false; if (paintTo) { paintM.color.copy(paintTo); paintTo = null } cut = true; draw(performance.now()); paintInto(canvas); return true },
     dispose() { if (dead) return; api.stop(); dead = true; canvas.removeEventListener('webglcontextlost', onLost); canvas.removeEventListener('webglcontextrestored', onBack); garbage.forEach(g => g.dispose && g.dispose()); envs.forEach(e => e.dispose()); sun.shadow.map && sun.shadow.map.dispose(); renderer.dispose() },
-    look: { U, sun, scene, SHOTS, PATH, redraw: () => { shadowFor = ''; cut = true; kick() } },
+    look: { U, sun, scene, camera, renderer, jeep, SHOTS, PATH, redraw: () => { shadowFor = ''; cut = true; kick() } },
   })
   try { resize(); apply(0); aim(heroCam(0, pShow)); poseShadow(1); jeep.visible = false; renderer.render(scene, camera); shadowFor = ''; bakeEnv(); apply(0); await renderer.compileAsync(scene, camera); last = performance.now(); draw(last) } catch (e) { api.dispose(); throw e }
   try { onProgress(1) } catch {}
