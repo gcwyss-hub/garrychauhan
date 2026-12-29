@@ -19,6 +19,8 @@ async function visit(path, { started = true, sky = null, notes = null, calm = fa
     const A = AudioBufferSourceNode.prototype, go = A.start; A.start = function (...a) { window.__noise.push([this.buffer.duration, this.context.state]); return go.apply(this, a) }
   }, started)
   const p = await c.newPage(); p.on('pageerror', e => ok(path + ' no page error', false, e.message))
+  // the local preview answers a missing file with a web page, so look for that too
+  p.on('response', r => { if (r.request().resourceType() !== 'document' && /text\/html/.test(r.headers()['content-type'] || '')) ok(path + ' no missing file', false, r.url()) })
   p.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED/.test(m.text())) ok(path + ' no console error', false, m.text().slice(0, 220)) })
   await p.goto(url + path, { waitUntil: 'load' }); if (wait) await p.waitForSelector('html.ready', { timeout: 40000 }); return p
 }

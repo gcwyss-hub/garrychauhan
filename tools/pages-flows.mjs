@@ -16,6 +16,8 @@ await c.addInitScript(() => {
 c.setDefaultTimeout(8000)
 const go = async id => {
   const p = await c.newPage(); p.on('pageerror', e => ok(id + ' no page error', false, e.message))
+  // the local preview answers a missing file with a web page, so look for that too
+  p.on('response', r => { if (r.request().resourceType() !== 'document' && /text\/html/.test(r.headers()['content-type'] || '')) ok(id + ' no missing file', false, r.url()) })
   p.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED/.test(m.text())) ok(id + ' no console error', false, m.text().slice(0, 200)) })
   await p.goto(url + id + (id && '/'), { waitUntil: 'load' }); return p
 }

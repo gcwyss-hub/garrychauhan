@@ -50,7 +50,7 @@ export function common() {
       } else v.pause()
     }
   }, { threshold: .35 })
-  const posters = new IntersectionObserver(l => { for (const { target: v, isIntersecting } of l) if (isIntersecting) { v.poster = v.dataset.poster; posters.unobserve(v) } }, { rootMargin: '1500px' })
+  const posters = new IntersectionObserver(l => { for (const { target: v, isIntersecting } of l) if (isIntersecting) { if (v.dataset.poster) v.poster = v.dataset.poster; posters.unobserve(v) } }, { rootMargin: '1500px' })
   $$('video[data-src]').forEach(v => { posters.observe(v); play.observe(v); if (still.matches) v.controls = true })
 
   // The contact bar steps aside while someone types.
