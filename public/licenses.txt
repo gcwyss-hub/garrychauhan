@@ -13,6 +13,13 @@ Creative Commons Attribution 4.0, https://creativecommons.org/licenses/by/4.0/
 Changed: colour, dirt, animation.
 The full reel also uses models by lazercar and neeb17 on Sketchfab, same licence.
 
+3D CAR IN THE "CAR IN PIECES" CLIP
+"Honda civic" by Aldios, https://sketchfab.com/3d-models/honda-civic-ff844e296f214e709c0d0691d031c68b
+"Simplified Car Engine" by Versal, https://sketchfab.com/3d-models/simplified-car-engine-a610f8ccd7b747839ea299a4ad16c985
+"FREE // Honda E (Detailed Interior) 2021" by Alex Murias (Xlay3D), https://sketchfab.com/3d-models/free-honda-e-detailed-interior-2021-814cf3f8cfd64594b1c4f96e873c3cef
+Creative Commons Attribution 4.0, https://creativecommons.org/licenses/by/4.0/
+Changed: colour, badges removed, taken apart, animation. Only the seats and dash are used from the Honda E.
+
 GROUND, TREES AND LIGHT
 Poly Haven, https://polyhaven.com, CC0.
 

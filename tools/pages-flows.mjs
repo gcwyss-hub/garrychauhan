@@ -64,7 +64,7 @@ const work = async () => {
   const p = await go('work'); await p.click('#workform [data-via=whatsapp]'); ok('work: empty is stopped', /Pick one/.test(await text(p, '#sendstatus')) && !(await last(p)))
   await p.click('#kinds button:nth-child(1)'); await p.click('#kinds button:nth-child(3)'); ok('work: only one kind at a time', await p.locator('#kinds [aria-pressed=true]').count() === 1)
   await p.fill('#idea2', 'A site for my shop'); await p.click('#workform [data-via=whatsapp]'); const u = await last(p); ok('work: WhatsApp message', wa(u) && u.includes('3D') && u.includes('A site for my shop'), u)
-  const v = p.locator('.shots video'), n = await v.count(); ok('work: four clips', n === 4, n)
+  const v = p.locator('.shots video'), n = await v.count(); ok('work: five clips', n === 5, n)
   for (let i = 0; i < n; i++) { await v.nth(i).scrollIntoViewIfNeeded(); await p.waitForTimeout(700); ok(`work: clip ${i + 1} plays, no sound`, await v.nth(i).evaluate(x => !x.paused && x.muted)) } await p.close()
 }
 const questions = async () => {
