@@ -31,7 +31,7 @@ const last = p => p.evaluate(() => decodeURIComponent(window.__opened.at(-1) || 
 const ask = async () => {
   const p = await fresh()
   await p.click('#askform [data-via=whatsapp]')
-  ok('empty question is stopped', (await p.textContent('#askstatus')).includes('Type your question') && !(await last(p)))
+  ok('empty question is stopped', (await p.textContent('#asktop')).includes('Type your question') && !(await last(p)))
   await p.click('#askchips button:nth-child(2)')
   await p.fill('#askname', 'Test & Co <b>'); await p.click('#askform [data-via=whatsapp]')
   const u = await last(p); ok('question opens WhatsApp to his number', u.startsWith('https://wa.me/12368634207?text=') && u.includes('owe money') && u.includes('Test & Co'), u)

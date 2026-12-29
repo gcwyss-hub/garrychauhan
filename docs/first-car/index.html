@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en-CA">
+<html lang="en-CA" class="no3d">
 <head><meta charset="utf-8">
 <title>First car, or new in Canada | Garry Chauhan</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -20,9 +20,9 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="../assets/anton-latin-400-normal-BN8C3kLj.woff2">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="../assets/instrument-serif-latin-400-normal-BP8xaIMw.woff2">
-<script>document.documentElement.className = 'js'</script>  <script type="module" crossorigin src="../assets/common-BF0UzzEg.js"></script>
-  <script type="module" crossorigin src="../assets/page-qeOw5V1S.js"></script>
-  <link rel="stylesheet" crossorigin href="../assets/common-CruhLFEm.css">
+<script>document.documentElement.className = 'js'; addEventListener('error', function (e) { if (e.target && e.target.tagName === 'SCRIPT') document.documentElement.className = 'js no3d' }, true)</script>  <script type="module" crossorigin src="../assets/common-CTTMlMri.js"></script>
+  <script type="module" crossorigin src="../assets/page-jW1v2fTL.js"></script>
+  <link rel="stylesheet" crossorigin href="../assets/common-S4G9gFsv.css">
 </head>
 <body class="sub" data-page="first-car">
 <a class="skip" href="#main">Skip to the page</a>
@@ -47,7 +47,7 @@
     <form id="bringform" novalidate>
       <div class="chips" id="situations" role="group" aria-label="Your situation"></div>
       <div class="two">
-        <div><h3>Bring this</h3><ul id="bringlist" class="plain" aria-live="polite"><li>Your driver's licence</li><li>Something with your address on it</li><li>Your bank details for the payments</li><li>Your two or three latest pay stubs</li></ul></div>
+        <div><h3>Bring this</h3><p class="sr" id="listsay" role="status"></p><ul id="bringlist" class="plain"><li>Your driver's licence</li><li>Something with your address on it</li><li>Your bank details for the payments</li><li>Your two or three latest pay stubs</li></ul></div>
         <div id="knowbox" hidden><h3>Good to know</h3><ul id="knowlist" class="plain"></ul></div>
       </div>
       <p class="fine">This is the usual list. A lender can ask for something else.</p>
@@ -81,7 +81,7 @@
     <div><h2>Your licence</h2>
     <p class="lead">After you move to BC, most people have 90 days to switch to a BC licence.</p>
     <p>Full-time students at a designated school can usually keep driving on their own licence. What you need depends on where you come from, and <a href="https://www.icbc.com/driver-licensing/moving-bc/moving-from-another-country" target="_blank" rel="noopener">ICBC explains it here</a>.</p></div></div>
-    <p class="lead hindi">Hindi mein baat karni hai? Theek hai, message karo.</p>
+    <p class="lead hindi" lang="hi-Latn">Hindi mein baat karni hai? Theek hai, message karo.</p>
   </section>
   <section class="nextup" aria-label="More pages"><div class="tiles pair"><a class="tile" href="../find/"><img loading="lazy" src="../img/tile-find.webp" width="720" height="960" alt="" style="object-position:50% 42%"><span><b>Find your car</b><i>Fill in one sentence. I take it from there.</i></span></a><a class="tile" href="../questions/"><img loading="lazy" src="../img/tile-questions.webp" width="720" height="960" alt="" style="object-position:50% 9%"><span><b>Questions</b><i>Short answers, in plain words.</i></span></a></div></section>
 </main>

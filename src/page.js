@@ -1,4 +1,4 @@
-import { $, $$, root, common, oweSliders, el, say, openChat, after } from './common.js'
+import { $, $$, root, common, oweSliders, el, say, wrong, openChat, after } from './common.js'
 import { config } from './config.js'
 import { BLANKS, FIRST, words, needSentence, firstIdea } from './lib/match.js'
 import { SITUATIONS, bringList, knowList, situationSentence } from './lib/bring.js'
@@ -6,12 +6,12 @@ import { findText, situationText, techText, questionText } from './lib/messages.
 
 common()
 const name = () => $('#yourname')?.value.trim() || ''
-const send = (form, build) => $(form).addEventListener('submit', e => {
+const send = (form, build) => { $(form).addEventListener('input', () => say('#sendstatus', '')); $(form).addEventListener('submit', e => {
   e.preventDefault()
   const via = e.submitter?.dataset.via || 'whatsapp', text = build()
   if (!text) return
   openChat(via, text); say('#sendstatus', after(via))
-})
+}) }
 // a row of buttons where each one is on or off
 const toggles = (box, list, onChange, many = true) => {
   const on = new Set()
@@ -33,7 +33,7 @@ const pages = {
       const key = slot.dataset.blank, shown = el('span', { className: 'blank', textContent: words(key, a[key]) }), menus = []
       shown.setAttribute('aria-hidden', 'true'); slot.className = 'pick'; slot.replaceChildren(shown)
       const add = () => {
-        const pick = el('select', {}, ...BLANKS[key].map(([id, label]) => el('option', { value: id, textContent: label.replace(/,$/, ''), selected: id === a[key] })))
+        const pick = el('select', { autocomplete: 'off' }, ...BLANKS[key].map(([id, label]) => el('option', { value: id, textContent: label.replace(/,$/, ''), selected: id === a[key] })))
         if (menus.length) { pick.tabIndex = -1; pick.setAttribute('aria-hidden', 'true') } else pick.setAttribute('aria-label', slot.dataset.name)
         pick.addEventListener('change', () => { a[key] = pick.value; menus.forEach(m => { m.value = pick.value }); shown.textContent = words(key, pick.value); draw(); place(); say('#sendstatus', '') })
         menus.push(pick); slot.append(pick)
@@ -58,7 +58,7 @@ const pages = {
     const KEY = 'car-list', box = $('#ticks')
     let done = []
     try { done = JSON.parse(localStorage.getItem(KEY)) || [] } catch {}
-    const keep = () => { try { localStorage.setItem(KEY, JSON.stringify([...box.querySelectorAll('input')].map(i => +i.checked))) } catch {} }
+    const keep = () => { say('#liststatus', ''); try { localStorage.setItem(KEY, JSON.stringify([...box.querySelectorAll('input')].map(i => +i.checked))) } catch {} }
     box.append(...LIST.map((t, i) => el('label', {}, el('input', { type: 'checkbox', checked: !!done[i], onchange: keep }), el('span', { textContent: t }))))
     $('#clearlist').addEventListener('click', () => { box.querySelectorAll('input').forEach(i => { i.checked = false }); keep(); say('#liststatus', 'Cleared.') })
     $('#sharelist').addEventListener('click', async () => {
@@ -74,6 +74,7 @@ const pages = {
     const draw = ids => {
       const li = t => el('li', { textContent: t }), know = knowList(ids)
       $('#bringlist').replaceChildren(...bringList(ids).map(li)); $('#knowlist').replaceChildren(...know.map(li)); $('#knowbox').hidden = !know.length
+      $('#listsay').textContent = ids.length ? `${bringList(ids).length} things to bring${know.length ? `, ${know.length} good to know` : ''}.` : ''
       say('#sendstatus', '')
     }
     const on = toggles($('#situations'), SITUATIONS, draw)
@@ -112,40 +113,43 @@ const pages = {
   },
 
   work() {
-    import('./rub.js').then(m => m.rub()).catch(e => console.warn(e))
+    import('./rub.js').then(m => m.rub()).catch(e => { console.warn(e); $('#rubshow').hidden = $('#rubpause').hidden = true })
     const KINDS = [{ id: 'I need a website.', label: 'A website' }, { id: 'I need a video edit.', label: 'A video edit' }, { id: 'I want something in 3D.', label: 'Something in 3D' }, { id: "I have a random idea.", label: 'A random idea' }]
     const on = toggles($('#kinds'), KINDS, () => say('#sendstatus', ''), false)
     send('#workform', () => {
-      const note = [...on, $('#idea2').value.trim()].filter(Boolean).join(' ')
-      if (!note) { say('#sendstatus', 'Pick one, or type a few words first.', true); $('#idea2').focus(); return '' }
+      const own = $('#idea2').value.trim(), note = [...on, own.charAt(0).toUpperCase() + own.slice(1)].filter(Boolean).join(' ')
+      if (!note) { wrong('#sendstatus', 'Pick one, or type a few words first.', $('#idea2')); return '' }
       return techText({ name: name(), note })
     })
   },
 
   questions() {
     const box = $('#search'), all = $$('.qlist details'), groups = $$('.qgroup')
-    const plain = s => s.toLowerCase().normalize('NFD').replace(/-/g, ' ').replace(/license/g, 'licence').replace(/tyre/g, 'tire').replace(/\bco ?sign/g, 'cosign').replace(/\btrade ?ins?\b/g, 'trade in').replace(/[^a-z0-9 ]+/g, '')
-    const texts = all.map(d => plain(d.textContent))
-    const SMALL = new Set('a an and are be can car do does for from have how i if in is it its me my of on or should the to we what when will with you your'.split(' '))
+    // the same clean-up for the question and the answers, so trade-in, tradein and Trade-ins are one word. Letters of every script stay.
+    const plain = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\blicens/g, 'licenc').replace(/\btyre/g, 'tire').replace(/\bco[- ]?sign(ers?|ing)?\b/g, 'cosign').replace(/\btrade[- ]?ins?\b/g, 'trade').replace(/-/g, ' ').replace(/[^\p{L}\p{N}\p{M} ]+/gu, '')
+    const texts = all.map(d => ` ${[...d.children].map(x => plain(x.textContent)).join(' ')}`)
+    const SMALL = new Set('a am an and are be can car do does for from have how i if im in is it its me my of on or should the to we what when will with you your'.split(' '))
     box.addEventListener('input', () => {
       const words = plain(box.value).split(' ').filter(w => w.length > 1 && !SMALL.has(w)).map(w => w.replace(/(ing|es|s)$/, m => w.length - m.length > 2 ? '' : m))
+      // every word, from the start of a word. If no answer has them all, the ones with the most, when that is at least half.
+      const got = texts.map(t => words.filter(w => t.includes(' ' + w)).length), best = Math.max(...got), need = best >= words.length / 2 ? best : words.length || 0
       let n = 0
-      all.forEach((d, i) => { const hit = words.every(w => texts[i].includes(w)); d.hidden = !hit; n += hit; if (!words.length) d.open = false })
+      all.forEach((d, i) => { const hit = got[i] >= need; d.hidden = !hit; n += hit; if (!words.length || d.dataset.auto) { d.open = false; delete d.dataset.auto } })
       groups.forEach(g => { g.hidden = !g.querySelector('details:not([hidden])') })
-      if (words.length && n && n < 3) all.filter(d => !d.hidden).forEach(d => { d.open = true })
-      say('#found', !words.length ? '' : n ? `${n} ${n === 1 ? 'answer' : 'answers'}` : "I haven't answered that one yet. Send it to me below.")
+      if (words.length && n && n < 3) all.filter(d => !d.hidden && !d.open).forEach(d => { d.open = true; d.dataset.auto = 1 })
+      say('#found', !words.length ? '' : !n ? "I haven't answered that one yet. Send it to me below." : need < words.length ? (n === 1 ? 'This one comes closest.' : `These ${n} come closest.`) : `${n} ${n === 1 ? 'answer' : 'answers'}`)
       const own = $('#own'); if (words.length && !n && (!own.value || own.dataset.auto)) { own.value = box.value; own.dataset.auto = 1 } else if (own.dataset.auto) { own.value = ''; delete own.dataset.auto }
     })
     $('#own').addEventListener('input', e => { delete e.target.dataset.auto })
     box.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); box.blur() } })
     send('#qform', () => {
       const question = $('#own').value.trim()
-      if (!question) { say('#sendstatus', 'Type your question first.', true); $('#own').focus(); return '' }
+      if (!question) { wrong('#sendstatus', 'Type your question first.', $('#own')); return '' }
       return questionText({ name: name(), question })
     })
   },
 
-  park() { import('./park.js').then(m => m.park()).catch(e => { console.warn(e); root.classList.add('no3d') }) },
-  play() { import('./play.js').then(m => m.play()).catch(e => { console.warn(e); root.classList.add('no3d') }) },
+  park() { import('./park.js').then(m => m.park()).catch(e => { console.warn(e); root.classList.add('no3d'); $('#phow').textContent = "The lot didn't load. Check your connection and load the page again."; $('#pgo').hidden = true; $('#dock').classList.remove('up') }) },
+  play() { import('./play.js').then(m => m.play()).catch(e => { console.warn(e); root.classList.add('no3d'); $('#toyhint').textContent = "The Jeep didn't load. Check your connection and load the page again."; $('#controls').hidden = true }) },
 }
 pages[document.body.dataset.page]?.()

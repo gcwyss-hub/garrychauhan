@@ -7,7 +7,7 @@
   <section class="band qtop">
     <h1>Ask away</h1>
     <label class="sr" for="search">Search the questions</label>
-    <input id="search" type="search" placeholder="Type a word, like loan or tires" autocomplete="off" enterkeyhint="search">
+    <input id="search" type="search" placeholder="Try loan or tires" autocomplete="off" enterkeyhint="search">
     <p class="status" id="found" role="status"></p>
   </section>
   <section class="band qlist" id="qlist">
@@ -18,7 +18,7 @@
     <p class="lead">Send it to me. Type it the way you'd say it.</p>
     <form id="qform" novalidate>
       <label class="sr" for="own">Your question</label>
-      <textarea id="own" rows="3" maxlength="1200" placeholder="What do you want to know?"></textarea>
+      <textarea id="own" rows="3" maxlength="1200" placeholder="What do you want to know?" aria-describedby="sendstatus"></textarea>
       <label class="field" for="yourname"><span>Your name</span><input id="yourname" autocomplete="name" maxlength="60"></label>
       <div class="row"><button class="btn" data-via="whatsapp">Send on WhatsApp</button><button class="btn clear" data-via="sms">Send as a text</button></div>
       <p class="status" id="sendstatus" role="status"></p>

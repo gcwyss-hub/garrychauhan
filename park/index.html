@@ -7,22 +7,22 @@
 <!--#top-->
 <main id="main">
   <section class="game3d" id="game" tabindex="-1" aria-label="Parking game">
-    <div class="hud"><p class="clock" id="clock" aria-hidden="true"></p><p class="bump" id="bump" role="status"></p></div>
+    <div class="hud"><p class="clock" id="clock" aria-hidden="true"></p><p class="bump" id="bump" role="status"></p><button type="button" class="link" id="preset">Start again</button></div>
     <div class="pads"><div class="wheel"><img id="wheel" src="/img/wheel.webp" width="296" height="296" alt="" draggable="false"></div>
       <div class="pedals"><button type="button" data-gas="-1">Back</button><button type="button" class="goer" data-gas="1">Go</button></div></div>
     <div class="pcard" id="pintro">
       <h1>Park it</h1>
       <p class="lead" id="phow">Put the Jeep in the yellow spot and stop. The clock starts when you move.</p>
-      <p class="touchhow">Drag the wheel to steer. Hold Go or Back. A bump costs 2 seconds.</p>
-      <p class="keys">Arrow keys or W A S D. A bump costs 2 seconds.</p>
+      <p class="touchhow">Drag the wheel, or hold one side of it. Hold Go or Back. A bump costs 2 seconds.</p>
+      <p class="keys">Arrow keys or W A S D. Escape stops. A bump costs 2 seconds.</p>
       <p id="pbest"></p>
-      <p class="row"><button type="button" class="btn" id="pgo">Start</button></p>
+      <p class="row"><button type="button" class="btn" id="pgo" disabled>Start</button></p>
     </div>
     <div class="pcard" id="pend" hidden>
       <p class="lead">You parked it in</p>
       <p class="won" id="pwon"></p>
       <p class="lead" id="psay"></p>
-      <p class="row"><button type="button" class="btn" id="pshare">Save it for my story</button><button type="button" class="btn clear" id="pagain">Go again</button></p>
+      <p class="row"><button type="button" class="btn" id="pshare" aria-describedby="pwon psay">Save it for my story</button><button type="button" class="btn clear" id="pagain">Go again</button></p>
       <p class="status" id="pstatus" role="status"></p>
     </div>
   </section>

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en-CA">
+<html lang="en-CA" class="no3d">
 <head><meta charset="utf-8">
 <title>Play with the Jeep | Garry Chauhan</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -20,9 +20,9 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="../assets/anton-latin-400-normal-BN8C3kLj.woff2">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="../assets/instrument-serif-latin-400-normal-BP8xaIMw.woff2">
-<script>document.documentElement.className = 'js'</script>  <script type="module" crossorigin src="../assets/common-BF0UzzEg.js"></script>
-  <script type="module" crossorigin src="../assets/page-qeOw5V1S.js"></script>
-  <link rel="stylesheet" crossorigin href="../assets/common-CruhLFEm.css">
+<script>document.documentElement.className = 'js'; addEventListener('error', function (e) { if (e.target && e.target.tagName === 'SCRIPT') document.documentElement.className = 'js no3d' }, true)</script>  <script type="module" crossorigin src="../assets/common-CTTMlMri.js"></script>
+  <script type="module" crossorigin src="../assets/page-jW1v2fTL.js"></script>
+  <link rel="stylesheet" crossorigin href="../assets/common-S4G9gFsv.css">
 </head>
 <body class="sub playpage" data-page="play">
 <div class="sky" aria-hidden="true"><i class="dusk"></i><i class="night"></i></div>
@@ -39,7 +39,8 @@
 <main id="main">
   <section class="toy" id="toy" aria-label="3D Jeep">
     <h1>Go on, spin it</h1>
-    <p class="lead" id="toyhint">Drag the Jeep around.</p>
+    <p class="lead" id="toyhint"><span class="touchhow">Drag to turn it.</span><span class="keys">Drag it, or use the arrow keys.</span> Pick a colour. Turn the sun down.</p>
+    <p class="getting">Getting the Jeep.</p>
     <div class="controls" id="controls" hidden>
       <div class="paints" id="paints" role="group" aria-label="Paint"></div>
       <label class="sun" for="sun"><span>Day</span><input type="range" id="sun" min="0" max="100" value="0" aria-label="Time of day, from day to night"><span>Night</span></label>

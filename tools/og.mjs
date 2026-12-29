@@ -3,6 +3,7 @@ import { chromium } from 'playwright-core'
 import sharp from 'sharp'
 const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu'] })
 const p = await b.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 2 })
+await p.addInitScript(() => { sessionStorage.started = 1 })
 await p.goto(process.argv[2], { waitUntil: 'load' })
 await p.addStyleTag({ content: '.top,.herocopy,.dock{display:none!important}.hero::after{opacity:.35}.name{padding-top:14px!important;font-size:176px!important}.me{height:424px!important}' })
 await p.evaluate(() => dispatchEvent(new Event('resize')))

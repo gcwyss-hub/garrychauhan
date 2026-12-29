@@ -15,6 +15,7 @@ function partOf(m, a, b, c) {
   if (m === 16 && a[0] > .2 && side < .3) return 'screen'
   if (a[1] > 1.44 && b[0] < .5 && a[0] > -1.96 && side < .45 && (m === 18 || m === 16)) return 'roof'
   if (m === 8 && a[0] > .95 && a[1] > .9) return 'hood'
+  if (m === 5 && a[0] > 2 && a[1] > .96) return 'hood' // the letters on its front edge
   if (a[0] > 1.45 && b[1] < 1.06) return 'nose'
   if (m === 8 && a[0] > .7 && b[0] < 1.85 && side > .55) return L ? 'fenderL' : 'fenderR'
   if (side > .56 && zin > .42 && a[0] > -.42 && b[0] < .9 && a[1] > .33) return L ? 'doorFL' : 'doorFR'
@@ -42,7 +43,7 @@ for (const p of j.parts) {
   const nf = new Float32Array(nor.length); for (let i = 0; i < nor.length; i++) nf[i] = nor[i] / 32767
   const by = new Map(); for (let i = 0; i < idx.length; i += 3) { let q = box.get(f(idx[i])).p; if (q < 0) { const at = k => (pos[idx[i] * 3 + k] + pos[idx[i + 1] * 3 + k] + pos[idx[i + 2] * 3 + k]) / 3; q = PARTS.indexOf('door' + (at(0) > -.28 ? 'F' : 'R') + (at(2) < 0 ? 'L' : 'R')) } (by.get(q) || by.set(q, []).get(q)).push(idx[i], idx[i + 1], idx[i + 2]) }
   let all = []; const own = new Uint8Array(n)
-  for (const [q, l] of by) { let I = Uint32Array.from(l); if (k < 1) I = S.simplifyWithAttributes(I, pos, 3, nf, 3, [.35, .35, .35], null, Math.floor(I.length * k / 3) * 3, .012, [])[0]; for (const i of I) own[i] = q; all = all.concat([...I]); /* shared points: last part wins, only on the strip's cut edge */ sum[PARTS[q]] = (sum[PARTS[q]] || 0) + I.length / 3 }
+  for (const [q, l] of by) { let I = Uint32Array.from(l); const all_ = PARTS[q] === 'steer' || (['nose', 'hood'].includes(PARTS[q]) && [5, 11].includes(p.m)) /* the badge, the grille and the wheel in front of you keep every triangle */; if (k < 1 && !all_) I = S.simplifyWithAttributes(I, pos, 3, nf, 3, [.35, .35, .35], null, Math.floor(I.length * k / 3) * 3, .012, [])[0]; for (const i of I) own[i] = q; all = all.concat([...I]); /* shared points: last part wins, only on the strip's cut edge */ sum[PARTS[q]] = (sum[PARTS[q]] || 0) + I.length / 3 }
   idx = Uint32Array.from(all)
   const [remap, uniq] = E.reorderMesh(new Uint32Array(idx), true, true), id2 = Uint32Array.from(idx, i => remap[i])
   const P = new Int16Array(uniq * 4), N = new Int8Array(uniq * 4), U = mat.map ? new Float32Array(uniq * 2) : null

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en-CA">
+<html lang="en-CA" class="no3d">
 <head><meta charset="utf-8">
 <title>Trading in your car | Garry Chauhan</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -20,9 +20,9 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="../assets/anton-latin-400-normal-BN8C3kLj.woff2">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="../assets/instrument-serif-latin-400-normal-BP8xaIMw.woff2">
-<script>document.documentElement.className = 'js'</script>  <script type="module" crossorigin src="../assets/common-BF0UzzEg.js"></script>
-  <script type="module" crossorigin src="../assets/page-qeOw5V1S.js"></script>
-  <link rel="stylesheet" crossorigin href="../assets/common-CruhLFEm.css">
+<script>document.documentElement.className = 'js'; addEventListener('error', function (e) { if (e.target && e.target.tagName === 'SCRIPT') document.documentElement.className = 'js no3d' }, true)</script>  <script type="module" crossorigin src="../assets/common-CTTMlMri.js"></script>
+  <script type="module" crossorigin src="../assets/page-jW1v2fTL.js"></script>
+  <link rel="stylesheet" crossorigin href="../assets/common-S4G9gFsv.css">
 </head>
 <body class="sub" data-page="trade-in">
 <a class="skip" href="#main">Skip to the page</a>
@@ -78,9 +78,9 @@
     <div class="owe" id="owe">
       <h2>Still paying for it?</h2>
       <p>Move the two sliders and see what happens to your loan.</p>
-      <label for="worth"><span>Your car is worth</span><output id="worthout" for="worth"></output></label>
+      <label for="worth"><span>Your car is worth</span><output id="worthout" for="worth" aria-live="off"></output></label>
       <input type="range" id="worth" min="0" max="80000" step="500" value="22000">
-      <label for="owed"><span>You still owe</span><output id="owedout" for="owed"></output></label>
+      <label for="owed"><span>You still owe</span><output id="owedout" for="owed" aria-live="off"></output></label>
       <input type="range" id="owed" min="0" max="80000" step="500" value="27000">
       <p class="result" id="oweresult" aria-live="polite"></p>
       <p class="fine">Example numbers, to show how it works. Not an offer.</p>
@@ -93,7 +93,7 @@
     <p>If you sell your car yourself, you pay it on the full price of the next one. Put both ways on paper before you choose.</p>
     <p class="row"><a class="btn" href="../#photos">Send photos of my car</a><a class="btn clear" href="../?for=appraisal#book">Book an appraisal</a></p>
   </section>
-  <section class="nextup" aria-label="More pages"><div class="tiles pair"><a class="tile" href="../buying/"><img loading="lazy" src="../img/tile-buying.webp" width="720" height="960" alt="" style="object-position:50% 12%"><span><b>How buying works</b><i>From your first message to the keys.</i></span></a><a class="tile" href="../questions/"><img loading="lazy" src="../img/tile-questions.webp" width="720" height="960" alt="" style="object-position:50% 9%"><span><b>Questions</b><i>Short answers, in plain words.</i></span></a></div></section>
+  <section class="nextup" aria-label="More pages"><div class="tiles pair"><a class="tile" href="../find/"><img loading="lazy" src="../img/tile-find.webp" width="720" height="960" alt="" style="object-position:50% 42%"><span><b>Find your car</b><i>Fill in one sentence. I take it from there.</i></span></a><a class="tile" href="../questions/"><img loading="lazy" src="../img/tile-questions.webp" width="720" height="960" alt="" style="object-position:50% 9%"><span><b>Questions</b><i>Short answers, in plain words.</i></span></a></div></section>
 </main>
 <footer>
   <p class="big"><a href="tel:+12368634207" data-tel>236-863-4207</a></p>

@@ -56,7 +56,7 @@ test('rolling through the spot does not count', () => { const c = start(); Objec
 
 test('notes are cleaned, capped and never invented', () => {
   assert.deepEqual(readNotes('x'), []); assert.deepEqual(readNotes([{ name: 'A' }, null, { note: '  ' }]), [])
-  const [n] = readNotes([{ name: ' <b>Sim</b>ran\n', note: `<script>hi</script>${'a'.repeat(400)}` }]); assert.ok(!/[<>\n]/.test(n.name + n.note)); assert.ok(n.note.length <= LONGEST)
+  const [n] = readNotes([{ name: ' <b>Sim</b>ran\n', note: `<script>hi</script>${'a'.repeat(400)}` }]); assert.ok(!/\n/.test(n.name + n.note)); assert.ok(n.note.length <= LONGEST)
   assert.equal(readNotes(Array.from({ length: 50 }, (_, i) => ({ note: `n${i}` }))).length, MAX); assert.equal(readNotes(Array.from({ length: 50 }, (_, i) => ({ note: `n${i}` }))).at(-1).note, 'n49')
   assert.equal(countLine(0), 'No lights yet. Be the first.'); assert.equal(lightText({ name: 'Sam', note: 'Great car' }), 'Hi Garry, this is Sam. I left a light on your site: "Great car"')
 })

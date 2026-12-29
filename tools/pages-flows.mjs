@@ -89,7 +89,7 @@ const play = async () => {
   const q = await c.newPage(); await q.goto(url + 'play/?no3d', { waitUntil: 'load' }); await q.waitForSelector('html.no3d'); ok('play: honest without 3D', /can't show/.test(await text(q, '#toyhint')) && await q.locator('#controls').isHidden()); await q.close()
 }
 const menu = async () => {
-  const p = await go('buying'); const open = p.locator('[data-menu]:visible').last(); await open.click(); ok('menu opens', await p.locator('dialog[open]').count() === 1)
+  const p = await go('buying'); await p.mouse.wheel(0, 700); await p.waitForTimeout(700); const open = p.locator('[data-menu]:visible').last(); await open.click(); ok('menu opens', await p.locator('dialog[open]').count() === 1)
   await p.keyboard.press('Escape'); ok('Escape closes it', await p.locator('dialog[open]').count() === 0)
   await open.click(); const links = await p.locator('dialog[open] nav a').evaluateAll(a => a.map(x => x.href)); ok('menu has every page', links.length >= 9, links.length)
   await p.locator('dialog[open] nav a', { hasText: 'Questions' }).click(); await p.waitForURL('**/questions/'); ok('menu goes to the page', true); await p.close()

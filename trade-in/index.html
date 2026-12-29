@@ -47,9 +47,9 @@
     <div class="owe" id="owe">
       <h2>Still paying for it?</h2>
       <p>Move the two sliders and see what happens to your loan.</p>
-      <label for="worth"><span>Your car is worth</span><output id="worthout" for="worth"></output></label>
+      <label for="worth"><span>Your car is worth</span><output id="worthout" for="worth" aria-live="off"></output></label>
       <input type="range" id="worth" min="0" max="80000" step="500" value="22000">
-      <label for="owed"><span>You still owe</span><output id="owedout" for="owed"></output></label>
+      <label for="owed"><span>You still owe</span><output id="owedout" for="owed" aria-live="off"></output></label>
       <input type="range" id="owed" min="0" max="80000" step="500" value="27000">
       <p class="result" id="oweresult" aria-live="polite"></p>
       <p class="fine">Example numbers, to show how it works. Not an offer.</p>
@@ -62,7 +62,7 @@
     <p>If you sell your car yourself, you pay it on the full price of the next one. Put both ways on paper before you choose.</p>
     <p class="row"><a class="btn" href="{{r}}#photos">Send photos of my car</a><a class="btn clear" href="{{r}}?for=appraisal#book">Book an appraisal</a></p>
   </section>
-  <!--#next buying,questions-->
+  <!--#next find,questions-->
 </main>
 <!--#foot-->
 <script type="module" src="/src/page.js"></script>

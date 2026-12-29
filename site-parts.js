@@ -26,13 +26,13 @@ const head = ({ title, desc, path, theme = '#005399' }) => `<meta charset="utf-8
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource/anton/files/anton-latin-400-normal.woff2">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2">
-<script>document.documentElement.className = 'js'</script>`
+<script>document.documentElement.className = 'js'; addEventListener('error', function (e) { if (e.target && e.target.tagName === 'SCRIPT') document.documentElement.className = 'js no3d' }, true)</script>`
 
 const links = (r, here, all) => PAGES.filter(p => all || !p.extra).map(p => `<a href="${r}${p.id}/"${p.id === here ? ' aria-current="page"' : ''}>${p.menu}</a>`).join('')
 
 const menu = (r, here) => `<dialog class="menu" id="menu" aria-label="All pages">
   <button type="button" class="link close" id="menuclose">Close</button>
-  <nav aria-label="All pages"><a href="${r || './'}"${here ? '' : ' aria-current="page"'}>Home</a>${links(r, here, true)}<a href="${r}#book">Book a visit</a></nav>
+  <nav aria-label="All pages"><a href="${r || '#top'}"${here ? '' : ' aria-current="page"'}>Home</a>${links(r, here, true)}<a href="${r}#book">Book a visit</a></nav>
 </dialog>`
 
 const top = (r, here) => `<a class="skip" href="#main">Skip to the page</a>
@@ -63,7 +63,7 @@ const foot = r => `<footer>
 ${dock(r)}
 <noscript><p class="nojs">Call or text me at 236-863-4207. The tools on this page need JavaScript.</p></noscript>`
 
-const faq = () => GROUPS.map((g, i) => `<section class="qgroup"><h2>${g}</h2>${FAQ.filter(f => f.g === i).map(f => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join('')}</section>`).join('\n')
+const faq = () => GROUPS.map((g, i) => `<section class="qgroup"><h2>${g}</h2>${FAQ.filter(f => f.g === i).map(f => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a).replace('Haan ji.', '<span lang="hi-Latn">Haan ji.</span>')}</p></details>`).join('')}</section>`).join('\n')
 
 export function siteParts() {
   return {
@@ -82,7 +82,7 @@ export function siteParts() {
         .replace('<!--#idea-->', () => firstIdea(FIRST).map(t => `<p>${esc(t)}</p>`).join(''))
         .replace('<!--#bring-->', () => bringList().map(t => `<li>${esc(t)}</li>`).join(''))
         .replace(/(<span data-blank="(\w+)"[^>]*>)<\/span>/g, (_, tag, k) => `${tag}<span class="blank">${esc(words(k, FIRST[k]))}</span></span>`)
-        .replaceAll('{{r}}', r)
+        .replaceAll('{{r}}', r).replace('<html lang="en-CA">', '<html lang="en-CA" class="no3d">')
     } },
   }
 }

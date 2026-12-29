@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en-CA">
+<html lang="en-CA" class="no3d">
 <head><meta charset="utf-8">
 <title>My work | Garry Chauhan</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -20,9 +20,9 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="../assets/anton-latin-400-normal-BN8C3kLj.woff2">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="../assets/instrument-serif-latin-400-normal-BP8xaIMw.woff2">
-<script>document.documentElement.className = 'js'</script>  <script type="module" crossorigin src="../assets/common-BF0UzzEg.js"></script>
-  <script type="module" crossorigin src="../assets/page-qeOw5V1S.js"></script>
-  <link rel="stylesheet" crossorigin href="../assets/common-CruhLFEm.css">
+<script>document.documentElement.className = 'js'; addEventListener('error', function (e) { if (e.target && e.target.tagName === 'SCRIPT') document.documentElement.className = 'js no3d' }, true)</script>  <script type="module" crossorigin src="../assets/common-CTTMlMri.js"></script>
+  <script type="module" crossorigin src="../assets/page-jW1v2fTL.js"></script>
+  <link rel="stylesheet" crossorigin href="../assets/common-S4G9gFsv.css">
 </head>
 <body class="sub dark" data-page="work">
 <a class="skip" href="#main">Skip to the page</a>
@@ -37,11 +37,11 @@
 <main id="main">
   <section class="band worktop">
     <h1>I do random things</h1>
-    <p class="lead">Video edits, websites, 3D. These are pieces of my own reels. They're here to show my editing, not to sell these cars.</p>
+    <p class="lead">Video edits, websites, 3D. These are pieces of my own reels. They're here to show my editing, not to sell these cars. Tap one to stop it.</p>
   </section>
   <section class="rubwrap" aria-label="Before and after">
     <div class="rub" id="rub" role="img" aria-label="Garry talking on the lot. Where you rub, a red 3D car comes apart above Garry."><video muted loop playsinline preload="none" crossorigin="anonymous" data-src="../media/rub.mp4" width="1152" height="1024" aria-hidden="true"></video></div>
-    <div class="rubtext"><h2>Rub it</h2><p>This is what my phone filmed. The edit is underneath.</p><button type="button" class="btn clear" id="rubshow">Show the whole edit</button></div>
+    <div class="rubtext"><h2>Rub it</h2><p>This is what my phone filmed. The edit is underneath.</p><p class="row"><button type="button" class="btn clear" id="rubshow">Show the whole edit</button><button type="button" class="link" id="rubpause">Pause</button></p></div>
   </section>
   <section class="shots" aria-label="Video edits">
     <figure><video muted loop playsinline preload="none" data-poster="../media/coins.webp" data-src="../media/coins.mp4" width="480" height="854" aria-label="Coins fall through a machine into two boxes marked interest and loan"></video><figcaption><h2>Coin machine</h2><p>For a reel about where your car payment really goes.</p></figcaption></figure>
@@ -64,7 +64,7 @@
     <p class="lead">Tell me what you have in your head. It can be half an idea.</p>
     <form id="workform" novalidate>
       <div class="chips" id="kinds" role="group" aria-label="What do you need?"></div>
-      <label class="field" for="idea2"><span>What should it do?</span><textarea id="idea2" rows="3" maxlength="900" placeholder="A site for my shop. A reel for my car."></textarea></label>
+      <label class="field" for="idea2"><span>What should it do?</span><textarea id="idea2" rows="3" maxlength="900" placeholder="A site for my shop. A reel for my car." aria-describedby="sendstatus"></textarea></label>
       <label class="field" for="yourname"><span>Your name</span><input id="yourname" autocomplete="name" maxlength="60"></label>
       <div class="row"><button class="btn" data-via="whatsapp">Send on WhatsApp</button><button class="btn clear" data-via="sms">Send as a text</button></div>
       <p class="status" id="sendstatus" role="status"></p>

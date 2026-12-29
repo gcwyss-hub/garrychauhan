@@ -12,14 +12,14 @@ const jobs = [ // name, width, height, turn, tilt, sun, paint, where the car sit
 await Promise.all(jobs.map(async ([name, w, h, az, el, sun, paint, f, q]) => {
   const p = await b.newPage({ viewport: { width: w / 2, height: h / 2 }, deviceScaleFactor: 2, reducedMotion: 'reduce' })
   p.on('pageerror', e => console.log(name, e.message))
-  await p.goto(url + 'play/', { waitUntil: 'load' }); await p.waitForSelector('html.ready', { timeout: 40000 })
+  await p.goto(url + 'play/?dev&weather=clear&time=13', { waitUntil: 'load' }); await p.waitForSelector('html.ready', { timeout: 40000 })
   await p.addStyleTag({ content: '.bar,.dock,.toy>*{visibility:hidden!important}.toy{height:100vh!important}.band,.nextup,footer{display:none!important}' })
-  await p.evaluate(([az, el, sun, paint, f]) => { document.querySelector('#sun').value = sun * 100; document.querySelector('#sun').dispatchEvent(new Event('input')); window.__toy.scene.set({ paint }); window.__toy.scene.resize(); const W = innerWidth, H = innerHeight; window.__toy.view(az, el, { x: W * f[0], y: H * f[1], w: W * f[2], h: H * f[3] }) }, [az, el, sun, paint, f])
+  await p.evaluate(([az, el, sun, paint, f]) => { document.querySelector('#sun').value = Math.min(100, sun / .62 * 100); document.querySelector('#sun').dispatchEvent(new Event('input')); window.__toy.scene.set({ paint }); window.__toy.scene.resize(); const W = innerWidth, H = innerHeight; window.__toy.view(az, el, { x: W * f[0], y: H * f[1], w: W * f[2], h: H * f[3] }) }, [az, el, sun, paint, f])
   await p.waitForTimeout(1500)
   const i = await sharp(await p.screenshot()).resize(w, h).webp({ quality: q }).toFile(`public/img/${name}.webp`); console.log(name, i.size); await p.close()
 }))
 { // the parking game, on its way to the yellow spot
-  const p = await b.newPage({ viewport: { width: 360, height: 480 }, deviceScaleFactor: 2 }); await p.goto(url + 'park/?weather=clear&time=21', { waitUntil: 'load' }); await p.waitForSelector('html.ready', { timeout: 40000 })
+  const p = await b.newPage({ viewport: { width: 360, height: 480 }, deviceScaleFactor: 2 }); await p.goto(url + 'park/?dev&weather=clear&time=21', { waitUntil: 'load' }); await p.waitForSelector('html.ready', { timeout: 40000 })
   await p.addStyleTag({ content: '.bar,.dock,.game>*:not(canvas),.hud,.pcard,.pads{visibility:hidden!important}' })
   await p.evaluate(() => { document.querySelector('#pgo').click(); window.__park.set({ x: -11.2, z: -3.2, h: -2.25, v: 0, time: 0, going: false }) }); await p.waitForTimeout(2600)
   const i = await sharp(await p.screenshot()).resize(720, 960).webp({ quality: 78 }).toFile('public/img/tile-park.webp'); console.log('tile-park', i.size)

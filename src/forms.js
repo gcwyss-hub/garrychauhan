@@ -5,7 +5,7 @@ import { prepPhoto, toFile } from './lib/photos.js'
 import { canShareFiles, shareFiles, sendToInbox } from './lib/send.js'
 
 import { FAQ } from './lib/faq.js'
-import { $, $$, el, say, openChat as open, after } from './common.js'
+import { $, $$, el, say, wrong, phoneText, openChat as open, after } from './common.js'
 
 const QUESTIONS = [
   ['Bad credit', 'My credit is not great. Can I still get a car?'],
@@ -23,11 +23,13 @@ export function setupForms({ onAngle }) {
   /* ask */
   $('#faq').append(...FAQ.filter(f => f.home).map(({ q, a }) => el('details', {}, el('summary', { textContent: q }), el('p', { textContent: a }))))
   const box = $('#question')
-  $('#askchips').append(...QUESTIONS.map(([label, text]) => el('button', { type: 'button', textContent: label, onclick() { const t = box.value.trim(); box.value = !t || QUESTIONS.some(q => q[1] === t) ? text : `${t}\n${text}`; box.focus(); say('#askstatus', '') } })))
+  $('#askchips').append(...QUESTIONS.map(([label, text]) => el('button', { type: 'button', textContent: label, onclick() { const t = box.value.trim(); box.value = !t || QUESTIONS.some(q => q[1] === t) ? text : `${t}\n${text}`; box.focus(); fresh() } })))
+  const fresh = () => { say('#asktop', ''); say('#askstatus', ''); box.removeAttribute('aria-invalid') }
+  $('#askform').addEventListener('input', fresh)
   $('#askform').addEventListener('submit', e => {
     e.preventDefault()
     const via = e.submitter?.dataset.via || 'whatsapp', question = box.value.trim()
-    if (!question) { say('#askstatus', 'Type your question first.', true); box.focus(); return }
+    if (!question) { fresh(); wrong('#asktop', 'Type your question first.', box); return }
     open(via, questionText({ name: name(), question }))
     say('#askstatus', after(via))
   })
@@ -89,12 +91,13 @@ function booking(name) {
   }
   drawDays()
   // A page left open overnight must not offer yesterday.
-  const stamp = () => { const n = vancouverNow(); return [n.y, n.m, n.d, n.h].join() }
+  const stamp = () => { const n = vancouverNow(); return [n.y, n.m, n.d, n.h, Math.ceil(n.min / 30)].join() }
   let drawn = stamp()
   const refresh = () => { const s = stamp(); if (s !== drawn) { drawn = s; drawDays() } }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh() })
   setInterval(refresh, 60000)
 
+  $('#bookform').addEventListener('input', () => say('#bookstatus', ''))
   $('#bookform').addEventListener('submit', e => {
     e.preventDefault()
     const via = e.submitter?.dataset.via || 'whatsapp'
@@ -120,7 +123,7 @@ const SLOTS = [
 function photos(name, onAngle) {
   const taken = new Map(SLOTS.map(s => [s.id, []]))
   const startedAt = Date.now()
-  let now = 0, busy = false, payload = null, lastPrint = ''
+  let now = 0, busy = false, payload = null, lastPrint = '', gotPrint = ''
   const all = () => SLOTS.flatMap(s => taken.get(s.id).map((p, i) => ({ slot: s.id, p, file: `${s.id}${i ? i + 1 : ''}.jpg` })))
   const count = () => all().length
 
@@ -171,7 +174,7 @@ function photos(name, onAngle) {
     await turn(); const slot = SLOTS[now]; say('#photostatus', 'Adding it.')
     try {
       await add(file, slot)
-      say('#photostatus', count() === SLOTS.length ? "That's all of them." : 'Got it.')
+      say('#photostatus', SLOTS.every(s => taken.get(s.id).length) ? "That's all of them." : 'Got it.')
       if (slot.max === 1 && slot === SLOTS[now]) go(nextEmpty()); else draw()
     } catch (err) { say('#photostatus', WHY[err.code] || WHY.decode, true) }
     free()
@@ -203,7 +206,8 @@ function photos(name, onAngle) {
   const filesNow = () => all().map(x => toFile(x.p, x.file))
 
   const links = () => { $('#stepchat').href = whatsappLink(config.whatsapp, text(false)); $('#steptext').href = smsLink(config.phoneE164, text(false)) }
-  $('#photoform').addEventListener('input', () => { if (!$('#twostep').hidden) links() })
+  $('#photoform').addEventListener('input', () => { if (!$('#twostep').hidden) links(); if (!busy) say('#sendstatus', '') })
+  for (const a of ['#stepchat', '#steptext']) $(a).addEventListener('click', links) // the name may have been typed in another form since
   function byChat() {
     const files = filesNow(), can = files.length > 0 && canShareFiles(files)
     links()
@@ -217,7 +221,7 @@ function photos(name, onAngle) {
   }
   $('#sharebtn').addEventListener('click', async () => {
     const r = await shareFiles(filesNow(), text(true))
-    if (r === 'shared') say('#sendstatus', `Now check my chat. If your photos are there, you're done. If not, text me at ${config.phone}.`)
+    if (r === 'shared') say('#sendstatus', `Now check my chat. If your photos are there, you're done. If not, text me at ${phoneText}.`)
     if (r === 'failed') { $('#stepshare').hidden = true; $('#stepattach').hidden = false; say('#sendstatus', "Sharing didn't work here. Add the photos in the chat instead.", true) }
   })
 
@@ -227,7 +231,9 @@ function photos(name, onAngle) {
     const car = $('#car').value.trim(), contact = $('#photocontact').value.trim()
     if (!count() && !car) { say('#sendstatus', 'Add a photo first, or at least tell me which car it is.', true); return }
     if (!inbox) { byChat(); return }
-    if (contact.replace(/\D/g, '').length < 7) { say('#sendstatus', 'Add your phone number so I can reply.', true); $('#photocontact').focus(); return }
+    if (contact.replace(/\D/g, '').length < 10) { wrong('#sendstatus', 'Add your phone number with the area code, so I can reply.', $('#photocontact')); return }
+    const thisOne = JSON.stringify([name(), contact, car, $('#km').value.trim(), notes(), all().map(x => [x.file, x.p.url])])
+    if (thisOne === gotPrint) { say('#sendstatus', "Got it. I'll look at your car and message you back."); return } // it is already with me
     busy = true
     const btn = $('#photosend'); btn.disabled = true
     say('#sendstatus', 'Sending. Keep this page open.')
@@ -240,7 +246,7 @@ function photos(name, onAngle) {
         payload = { kind: 'appraisal', name: name(), contact, fields, photos: list.map(x => ({ slot: x.slot, name: x.file, blob: x.p.blob, thumb: x.p.thumb })), hp: $('#website').value, startedAt }
       }
       const res = await sendToInbox(config.inboxUrl, payload, { onProgress: p => say('#sendstatus', `Sending. ${Math.round(p.fraction * 100)}%`) })
-      const lost = res.photosFailed.length
+      const lost = res.photosFailed.length; if (!lost) gotPrint = thisOne
       say('#sendstatus', lost ? `I got your details and ${res.photosSent} of ${list.length} photos. Press send again to retry the rest.` : "Got it. I'll look at your car and message you back.", lost > 0)
     } catch (err) {
       say('#sendstatus', err.code === 'offline' ? "You're offline. Your photos are still here, so try again when you're back." : "That didn't go through. Your photos are still here. Try again, or send them on WhatsApp below.", true)

@@ -33,9 +33,10 @@ export function firstIdea(a) {
   else if (a.use === 'tow' && kind !== 'truck') out.push("Look at a truck. Tell me what you tow and how heavy it is, and we'll start from that number.")
   else if (kind === 'truck') out.push(a.use === 'tow' ? "Tell me what you tow and how heavy it is. We'll start from that number, not from the look of the truck." : 'Trucks are long. Try parking one where you live before you fall in love with it.')
   else if (kind === 'ev') out.push('First question: can you charge at home? If yes, electric gets a lot easier. If not, look at where you would charge every week.')
-  else if (kind === 'van') out.push('Bring the car seats and the stroller, and load it once before you decide.')
+  else if (kind === 'van') out.push(a.seats === '1' ? 'Bring the biggest things you carry, and load it once before you decide.' : 'Bring the car seats and the stroller, and load it once before you decide.')
   else if (a.use === 'family') out.push('Start with a mid-size SUV. Bring the car seats and the stroller, and see if they really fit.')
   else if (a.use === 'snow' || a.care === 'grip') out.push('Look for all-wheel drive, and keep some money for good winter tires. Most BC mountain highways require them from October, even with all-wheel drive.')
+  else if (a.use === 'first' && a.age === 'new') out.push('Start simple. Pick a size you can park easily, then look at the options.')
   else if (a.use === 'first') out.push('Start simple. A clean history, even tire wear and a cold engine that sounds right matter more than the options list.')
   else if (a.care === 'park') out.push('Go short, with a good backup camera. Park it yourself on the test drive.')
   else if (a.care === 'fuel') out.push('Look at a small car or a hybrid first. Tell me how many kilometres you drive in a week.')
@@ -48,7 +49,7 @@ export function firstIdea(a) {
   else if (a.care === 'fuel' && kind !== 'ev' && !out[0].includes('hybrid')) out.push('Ask me about a hybrid version too.')
 
   if (a.age === 'any') out.push('New comes with the full factory warranty. Used usually costs less, but we check it properly first.')
-  if (a.age === 'used') out.push("Since it's used, we look at the tires, the brakes and a cold start first.")
+  if (a.age === 'used') out.push(`Since it's used, we look at the tires, the brakes and ${kind === 'ev' ? 'the battery' : 'a cold start'} first.`)
   if (a.trade === 'owe') out.push('Bring your loan details, so we know exactly where you stand.')
   return out
 }

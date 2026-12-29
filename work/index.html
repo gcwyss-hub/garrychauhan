@@ -6,11 +6,11 @@
 <main id="main">
   <section class="band worktop">
     <h1>I do random things</h1>
-    <p class="lead">Video edits, websites, 3D. These are pieces of my own reels. They're here to show my editing, not to sell these cars.</p>
+    <p class="lead">Video edits, websites, 3D. These are pieces of my own reels. They're here to show my editing, not to sell these cars. Tap one to stop it.</p>
   </section>
   <section class="rubwrap" aria-label="Before and after">
     <div class="rub" id="rub" role="img" aria-label="Garry talking on the lot. Where you rub, a red 3D car comes apart above Garry."><video muted loop playsinline preload="none" crossorigin="anonymous" data-src="{{r}}media/rub.mp4" width="1152" height="1024" aria-hidden="true"></video></div>
-    <div class="rubtext"><h2>Rub it</h2><p>This is what my phone filmed. The edit is underneath.</p><button type="button" class="btn clear" id="rubshow">Show the whole edit</button></div>
+    <div class="rubtext"><h2>Rub it</h2><p>This is what my phone filmed. The edit is underneath.</p><p class="row"><button type="button" class="btn clear" id="rubshow">Show the whole edit</button><button type="button" class="link" id="rubpause">Pause</button></p></div>
   </section>
   <section class="shots" aria-label="Video edits">
     <figure><video muted loop playsinline preload="none" data-poster="{{r}}media/coins.webp" data-src="{{r}}media/coins.mp4" width="480" height="854" aria-label="Coins fall through a machine into two boxes marked interest and loan"></video><figcaption><h2>Coin machine</h2><p>For a reel about where your car payment really goes.</p></figcaption></figure>
@@ -33,7 +33,7 @@
     <p class="lead">Tell me what you have in your head. It can be half an idea.</p>
     <form id="workform" novalidate>
       <div class="chips" id="kinds" role="group" aria-label="What do you need?"></div>
-      <label class="field" for="idea2"><span>What should it do?</span><textarea id="idea2" rows="3" maxlength="900" placeholder="A site for my shop. A reel for my car."></textarea></label>
+      <label class="field" for="idea2"><span>What should it do?</span><textarea id="idea2" rows="3" maxlength="900" placeholder="A site for my shop. A reel for my car." aria-describedby="sendstatus"></textarea></label>
       <label class="field" for="yourname"><span>Your name</span><input id="yourname" autocomplete="name" maxlength="60"></label>
       <div class="row"><button class="btn" data-via="whatsapp">Send on WhatsApp</button><button class="btn clear" data-via="sms">Send as a text</button></div>
       <p class="status" id="sendstatus" role="status"></p>

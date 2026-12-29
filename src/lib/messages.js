@@ -55,7 +55,7 @@ const when = (dayLabel, timeLabel) => {
 }
 
 const kmText = (km) => {
-  const s = line(km)
+  const s = line(km).replace(/\.\d{1,2}(?=\s*(km|kms|kilomet\w*)?$)/i, '') // 85000.4 is not 850004
   if (!s) return ''
   const m = s.match(/^([\d,. ]+)(k)?\s*(?:kms?|kilomet(?:er|re)s?)?$/i)
   const n = m && Number(m[1].replace(m[2] ? /[, ]/g : /[,. ]/g, '')) * (m[2] ? 1000 : 1)
@@ -73,7 +73,7 @@ export function questionText({ name, question } = {}) {
 }
 
 export function appraisalText({ name, car, km, notes, photoCount = 0, photosAttached = false } = {}) {
-  const c = line(car).replace(/^my\s+/i, '').replace(/[.?!]+$/, '')
+  const c = line(car).replace(/^(my|an?|the)\s+/i, '').replace(/[.?!]+$/, '')
   const k = kmText(km)
   const n = Math.max(0, Math.floor(Number(photoCount) || 0))
   let photos = 'I can send photos too.'

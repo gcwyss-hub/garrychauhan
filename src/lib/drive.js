@@ -17,9 +17,10 @@ function touch(a, b) {
   }
   return true
 }
-export function blocked(c) {
-  const p = corners(c)
-  if (p.some(([x, z]) => x < BOX.x0 || x > BOX.x1 || z < BOX.z0 || z > BOX.z1)) return true
+// the end of the lot: there is nothing to see there, so it only stops the car
+export const edge = c => corners(c).some(([x, z]) => x < BOX.x0 || x > BOX.x1 || z < BOX.z0 || z > BOX.z1)
+export const blocked = c => edge(c) || bumped(c)
+function bumped(c) {
   const dx = POLE.x - c.x, dz = POLE.z - c.z, a = clamp(dx * Math.cos(c.h) + dz * Math.sin(c.h), -CAR.half, CAR.half), b = clamp(-dx * Math.sin(c.h) + dz * Math.cos(c.h), -CAR.side, CAR.side)
   if (Math.hypot(c.x + a * Math.cos(c.h) - b * Math.sin(c.h) - POLE.x, c.z + a * Math.sin(c.h) + b * Math.cos(c.h) - POLE.z) < POLE.r) return true
   return parked.some(o => Math.abs(o.x - c.x) < 5.5 && Math.abs(o.z - c.z) < 5.5 && touch(c, o))
@@ -44,7 +45,8 @@ export function step(c, input, dt) {
   const old = { x: c.x, z: c.z, h: c.h }, rear = [c.x - Math.cos(c.h) * CAR.wheelbase / 2, c.z - Math.sin(c.h) * CAR.wheelbase / 2]
   c.h += c.v / CAR.wheelbase * Math.tan(c.steer) * dt
   c.x = rear[0] + Math.cos(old.h) * c.v * dt + Math.cos(c.h) * CAR.wheelbase / 2; c.z = rear[1] + Math.sin(old.h) * c.v * dt + Math.sin(c.h) * CAR.wheelbase / 2; c.roll += c.v * dt / 0.36
-  if (blocked(c)) { Object.assign(c, old); if (Math.abs(c.v) > 0.5 && !c.hit) { c.bumps++; c.hit = 0.7 } c.v *= -0.28 }
+  if (bumped(c)) { Object.assign(c, old); if (Math.abs(c.v) > 0.5 && !c.hit) { c.bumps++; c.hit = 0.7 } c.v *= -0.28 }
+  else if (edge(c)) { Object.assign(c, old); c.v = 0 }
   c.still = inSpot(c) && Math.abs(c.v) < 0.12 && !gas ? c.still + dt : 0
   if (c.still > 0.3) { c.done = true; c.time -= c.still; c.v = 0 }
   return c

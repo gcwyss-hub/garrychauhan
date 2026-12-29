@@ -35,6 +35,8 @@ vec2 inCar(vec2 p){ return carDir(p - uCar.xy); }
 float carBox(vec2 p){ vec2 q = abs(p) - vec2(1.95, .72); return length(max(q, 0.)) + min(max(q.x, q.y), 0.); }
 float carSunV(vec2 p, vec2 v){ float d = 9.; for(int i=0;i<5;i++){ float h = .28 + float(i) * .3; d = min(d, carBox(p - v * h) + max(0., h - 1.) * .55); } return smoothstep(-.03, .07, d); }
 float carSun(vec2 p){ return carSunV(p, -uSun.xz / max(uSun.y, .12)); }
+// fog: far things let the sky behind the canvas through
+uniform float uHaze; float haze_(float d){ return uHaze * (1. - exp(-pow(d / 38., 1.4))); }
 float carAo(vec2 p){ vec2 q = p / vec2(6.4, 4.) + .5; return mix(1., textureLod(uGroundAo, clamp(q, 0., 1.), 0.).r, step(max(abs(q.x - .5), abs(q.y - .5)), .5)); }
 `
 // Every part of the Jeep can move and turn on its own: a turn (quaternion) and a shift, in the model's own units.
@@ -67,7 +69,10 @@ export async function createScene(canvas, opts = {}) {
   // ---------- load everything side by side ----------
   const dir = base + '3d/', weights = {}, parts = {}
   const tell = (k, v) => { parts[k] = v; let a = 0, b = 0; for (const n in weights) { a += weights[n] * (parts[n] || 0); b += weights[n] } try { onProgress(min(0.97, a / b)) } catch {} }
-  const get = async (name, w) => {
+  // one lost file gets a second try before the page gives up on the 3D
+  const twice = f => f().catch(() => new Promise(r => setTimeout(r, 900)).then(f))
+  const get = (name, w) => twice(() => fetched(name, w)), pic = (url, w) => twice(() => picture(url, w))
+  const fetched = async (name, w) => {
     weights[name] = w
     const r = await fetch(dir + name); if (!r.ok) throw new Error('missing ' + name)
     const total = +r.headers.get('content-length') || w * 1024
@@ -81,14 +86,14 @@ export async function createScene(canvas, opts = {}) {
     if (typeof DecompressionStream !== 'undefined') { try { return await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() } catch {} }
     const { gunzipSync } = await import('three/examples/jsm/libs/fflate.module.js'); const r = gunzipSync(u); return r.buffer.slice(r.byteOffset, r.byteOffset + r.byteLength)
   }
-  const pic = (url, w) => { weights[url] = w; return new Promise((ok, no) => { const i = new Image(); i.decoding = 'async'; i.onload = () => { tell(url, 1); ok(i) }; i.onerror = () => no(new Error('missing ' + url)); i.src = url }) }
+  const picture = (url, w) => { weights[url] = w; return new Promise((ok, no) => { const i = new Image(); i.decoding = 'async'; i.onload = () => { tell(url, 1); ok(i) }; i.onerror = () => no(new Error('missing ' + url)); i.src = url }) }
   const tex = (img, { srgb = true, wrap = false, flip = false, an = 1 } = {}) => { const t = new THREE.Texture(img); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; if (wrap) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.flipY = flip; t.anisotropy = an; t.needsUpdate = true; return t }
   const font = (async () => { try { const f = new FontFace('AntonLot', `url(${antonUrl})`); await f.load(); document.fonts.add(f) } catch {} })()
   let data
   try {
     data = await Promise.all([
-      get('jeep.json', 3).then(b => JSON.parse(new TextDecoder().decode(b))), get('jeep.bin', 1790).then(unzip), get('jeep-ao.bin', 105).then(unzip), get('lot-car.bin', 47).then(unzip),
-      ...['t0', 't1', 't2', 't3'].map((n, i) => pic(dir + n + '.webp', [151, 8, 9, 20][i])), pic(dir + 'concrete.webp', 100), pic(dir + 'ground-ao.webp', 2), pic(dir + 'lot-wall.webp', 29), pic(dir + 'lot-trees.webp', 22), pic(base + 'img/garry.webp', 92), font,
+      get('jeep.json', 3).then(b => JSON.parse(new TextDecoder().decode(b))), get('jeep.bin', 2153).then(unzip), get('jeep-ao.bin', 121).then(unzip), get('lot-car.bin', 86).then(unzip),
+      ...['t0', 't1', 't2', 't3'].map((n, i) => pic(dir + n + '.webp', [151, 8, 9, 20][i])), pic(dir + 'concrete.webp', 100), pic(dir + 'ground-ao.webp', 2), pic(dir + 'lot-wall.webp', 29), pic(dir + 'lot-trees.webp', 22), pic(base + 'img/garry.webp', 92).catch(() => Object.assign(document.createElement('canvas'), { width: 652, height: 1500 })), font, // only his shadow needs it
     ])
   } catch (e) { renderer.dispose(); throw e }
   const [J, bin, aoRaw, lotRaw, i0, i1, i2, i3, iConcrete, iAo, iWall, iTrees, iGarry] = data
@@ -97,7 +102,7 @@ export async function createScene(canvas, opts = {}) {
   const U = {
     uNight: { value: 0 }, uEnvTint: { value: new THREE.Color(1, 1, 1) }, uEnvN: { value: null }, uGroundAo: { value: null }, uSun: { value: new THREE.Vector3(1, 1, 0) }, uSunK: { value: 1 },
     uLamp: { value: 0 }, uTail: { value: 0 }, uPaint: { value: 0 }, uCap: { value: 0 }, uOpen: { value: 0 }, uWords: { value: null }, uCracks: { value: null }, uWordLen: { value: 5.7 }, uConc: { value: null }, uPool: { value: 0 }, uWallTint: { value: new THREE.Color(1, 1, 1) },
-    uCar: { value: new THREE.Vector4(0, 0, 1, 0) }, uApart: { value: 0 }, uGrey: { value: 0 }, uPartQ: { value: Array.from({ length: NPART }, () => new THREE.Vector4(0, 0, 0, 1)) }, uPartT: { value: Array.from({ length: NPART }, () => new THREE.Vector4()) },
+    uCar: { value: new THREE.Vector4(0, 0, 1, 0) }, uApart: { value: 0 }, uGrey: { value: 0 }, uHaze: { value: 0 }, uPartQ: { value: Array.from({ length: NPART }, () => new THREE.Vector4(0, 0, 0, 1)) }, uPartT: { value: Array.from({ length: NPART }, () => new THREE.Vector4()) },
     uWet: { value: 0 }, uFrost: { value: 0 }, uRain: { value: 0 }, uTime: { value: 0 }, uMirror: { value: null }, uMirrorM: { value: new THREE.Matrix4() }, uMirrorOn: { value: 0 }, uSpot: { value: new THREE.Vector4(0, 0, 0, 0) },
     uBulb: { value: Array.from({ length: NBULB }, () => new THREE.Vector4()) }, uBulbN: { value: 0 }, uBulbK: { value: 0 },
   }
@@ -109,13 +114,13 @@ export async function createScene(canvas, opts = {}) {
 
   // ---------- the Jeep ----------
   const jeep = new THREE.Group(); scene.add(jeep)
-  const patch = (m, { atlas = false, glass = 0, inst = false, car = false } = {}) => {
+  const patch = (m, { atlas = false, glass = 0, inst = false, car = false, pipe = false } = {}) => {
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, U)
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aAo; varying float vAo; varying vec3 vW, vR; uniform float uApart;' + (car ? GLSL_PART : '') + (inst ? 'attribute vec4 aCol; varying vec4 vCol;' : ''))
         .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>' + (car ? '\nint part_ = int(aPart + .5); objectNormal = partTurn(objectNormal, part_);' : ''))
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvR = position * 5.;' + (car ? '\ntransformed = partTurn(transformed, part_) + uPartT[part_].xyz;' : ''))
-        .replace('#include <project_vertex>', `#include <project_vertex>\nvAo = ${car ? 'mix(aAo, max(aAo, .62), uApart)' : 'aAo'}; vec4 wp_ = vec4(transformed, 1.); ${inst ? `wp_ = instanceMatrix * wp_; vCol = vec4(aCol.rgb * aCol.rgb, fract(aCol.a * 255. / 128.)); if (aCol.a > .5) vCol.rgb = instanceColor.rgb;` : ''} vW = (modelMatrix * wp_).xyz;`)
+        .replace('#include <project_vertex>', `#include <project_vertex>\nvAo = ${car ? 'mix(aAo, max(aAo, .62), uApart)' : 'aAo'}; vec4 wp_ = vec4(transformed, 1.); ${inst ? `wp_ = instanceMatrix * wp_; vCol = vec4(aCol.rgb * aCol.rgb, fract(aCol.a * 255. / 128.)); if (aCol.a > .5) vCol.rgb = instanceColor.rgb; else if (aCol.a < .035 && aCol.b > aCol.r + .02) vCol = vec4(.010, .013, .018, .10);` : ''} vW = (modelMatrix * wp_).xyz;`)
       let f = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vAo; varying vec3 vW, vR; uniform float uLamp, uTail, uWet, uRain, uTime;' + (inst ? 'varying vec4 vCol;\n#ifndef USE_ENVMAP\nuniform float uNight;\n#endif\n' : '') + GLSL_LOT)
         .replace('#include <envmap_physical_pars_fragment>', envPars)
         // what the car sees of itself: vertex sky-visibility for soft light, and its own shadow on the concrete for mirror reflections
@@ -123,13 +128,16 @@ export async function createScene(canvas, opts = {}) {
           reflectedLight.indirectDiffuse *= vAo;
           vec3 rw_ = transformDirectionByInverseViewMatrix(reflect(-geometryViewDir, normal), viewMatrix); float so_ = smoothstep(.0, .42, vAo); vec3 pool_ = vec3(0.);
           ${inst ? `reflectedLight.indirectSpecular = min(reflectedLight.indirectSpecular, vec3(mix(4., .022, uNight))); { vec2 lc_ = inCar(vW.xz) - vec2(2., 0.); float ld_ = length(lc_), la_ = lc_.y / max(lc_.x, .1); vec3 ln_ = transformDirectionByInverseViewMatrix(normal, viewMatrix); vec2 lb_ = normalize(uCar.xy - vW.xz); reflectedLight.directDiffuse += (diffuseColor.rgb * .8 + .035) * vec3(1., .97, .9) * uLamp * step(.2, lc_.x) * exp(-la_ * la_ * 2.2) * 26. / (3. + ld_ * ld_) * max(dot(ln_.xz, lb_), 0.) * smoothstep(2.1, .7, vW.y); }` : `if (rw_.y < -.01) { vec2 h_ = inCar(vW.xz + rw_.xz * (vW.y / -rw_.y)); so_ *= mix(1., mix(mix(.2, 1., mix(1., carSunV(h_, -carDir(uSun.xz) / max(uSun.y, .12)), uSunK)) * carAo(h_), 1., uApart), smoothstep(-.01, -.09, rw_.y)); float q2_ = max(h_.x - 2., 0.); pool_ = vec3(1., .97, .92) * uLamp * smoothstep(.3, 1.3, q2_) / (1. + pow(q2_ / 3.3, 2.7)) * exp(-h_.y * h_.y * .09); }
-          { vec3 wn_ = transformDirectionByInverseViewMatrix(normal, viewMatrix); wn_.xz = carDir(wn_.xz); float up_ = max(dot(wn_, vec3(.80, -.6, 0.)), 0.) + .25 * max(wn_.x, 0.); reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(1., .97, .92) * uLamp * up_ * smoothstep(.6, 2.2, vR.x) * 1.0 * smoothstep(0., .3, vAo); }
+          { vec3 wn_ = transformDirectionByInverseViewMatrix(normal, viewMatrix); wn_.xz = carDir(wn_.xz); float up_ = max(dot(wn_, vec3(.80, -.6, 0.)), 0.) + .25 * max(wn_.x, 0.); reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(1., .97, .92) * uLamp * up_ * ${car ? 'smoothstep(.6, 2.2, vR.x)' : '.7'} * smoothstep(0., .3, vAo); }
           reflectedLight.indirectSpecular += pool_ * .62 * (.04 + .96 * pow(1. - saturate(dot(normal, geometryViewDir)), 5.)) * smoothstep(.75, .05, roughnessFactor) * smoothstep(.05, .4, vAo);`}
           reflectedLight.indirectSpecular *= so_;
           #ifdef USE_CLEARCOAT
             clearcoatSpecularIndirect *= so_;
           #endif`)
       if (inst) f = f.replace('#include <color_fragment>', 'diffuseColor.rgb = vCol.rgb;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = max(vCol.a, .06);')
+      if (inst) f = f.replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor *= 1. - haze_(length(vViewPosition));')
+      // the end of the exhaust is a dull pipe, not chrome
+      if (pipe) f = f.replace('#include <map_fragment>', '#include <map_fragment>\nif (vR.x < -1.6 && vR.x > -1.96 && vR.y < .46 && abs(vR.z) < .5) diffuseColor.rgb = vec3(.06);')
       if (atlas) f = f.replace('#include <emissivemap_fragment>', `
           vec2 q_ = fract(vMapUv); vec3 k_ = diffuseColor.rgb; float l_ = dot(k_, vec3(.3, .6, .1));
           if (vR.x > 1.5 && q_.x < .578 && q_.y > .365 && q_.y < .55) {
@@ -141,10 +149,10 @@ export async function createScene(canvas, opts = {}) {
           if (vR.x > .3 && vR.x < 1. && q_.x > .68 && q_.y < .12) { totalEmissiveRadiance += k_ * 1.5; roughnessFactor = .5; }
           if (vR.x < -1.4 && q_.x < .58 && q_.y > .565 && q_.y < .75) { float r_ = smoothstep(.02, .2, k_.r - k_.g * 1.6); totalEmissiveRadiance += vec3(1.5, .035, .02) * r_ * uTail * (.35 + k_.r * 3.); roughnessFactor = .1; }`)
       if (glass) f = f.replace('void main() {', 'uniform float uOpen;\nvoid main() { if (uOpen > .5 && vW.z < -.60 && vW.z > -.93 && vW.x > -.42 && vW.x < 1.05 && vW.y > 1.) discard;').replace('#include <opaque_fragment>', `
-          vec3 sp_ = totalSpecular * (1. - .93 * uOpen); float fr_ = pow(1. - saturate(dot(normal, geometryViewDir)), 5.); gl_FragColor = vec4(sp_ + totalDiffuse * diffuseColor.a, clamp(diffuseColor.a + fr_ * .75, 0., 1.));`).replace('#include <premultiplied_alpha_fragment>', '')
+          vec3 sp_ = totalSpecular * (1. - .93 * uOpen); float fr_ = pow(1. - saturate(dot(normal, geometryViewDir)), 5.); float da_ = diffuseColor.a * (1. - .8 * uOpen); gl_FragColor = vec4(sp_ + totalDiffuse * da_, clamp(da_ + fr_ * .75 * (1. - .6 * uOpen), 0., 1.));`).replace('#include <premultiplied_alpha_fragment>', '')
       s.fragmentShader = f
     }
-    m.customProgramCacheKey = () => 'lot' + +atlas + glass + +inst + +car; return keep(m)
+    m.customProgramCacheKey = () => 'lot' + +atlas + glass + +inst + +car + +pipe; return keep(m)
   }
   // atlas without the foreign-language screen and plate
   const fix = document.createElement('canvas'); fix.width = fix.height = 1024
@@ -171,7 +179,7 @@ export async function createScene(canvas, opts = {}) {
     let mat
     if (p.m === 8) mat = paintM = patch(new THREE.MeshPhysicalMaterial({ color: new THREE.Color(0.0042, 0.0046, 0.0058), roughness: 0.5, metalness: 0, specularIntensity: 0.22, clearcoat: 1, clearcoatRoughness: 0.03, side: 2 }), { car: true })
     else if (m.b) mat = patch(new THREE.MeshStandardMaterial({ color: p.m === 15 ? 0x000000 : 0x06090a, roughness: 0.02, metalness: 0, transparent: true, premultipliedAlpha: true, depthWrite: false, opacity: p.m === 15 ? 0.02 : 0.3, envMapIntensity: p.m === 15 ? 0.45 : 1, side: 2 }), { glass: 1, car: true })
-    else { const l = look[p.m]; mat = patch(new THREE.MeshStandardMaterial({ color: m.t != null ? 0xffffff : l ? l[0] : new THREE.Color(m.c[0], m.c[1], m.c[2]), map: m.t != null ? maps[+m.t] : null, roughness: l ? l[1] : p.m === 0 ? 0.35 : 0.6, metalness: l ? l[2] : 0, side: 2 }), { atlas: p.m === 0, car: true }) }
+    else { const l = look[p.m]; mat = patch(new THREE.MeshStandardMaterial({ color: m.t != null ? 0xffffff : l ? l[0] : new THREE.Color(m.c[0], m.c[1], m.c[2]), map: m.t != null ? maps[+m.t] : null, roughness: l ? l[1] : p.m === 0 ? 0.35 : 0.6, metalness: l ? l[2] : 0, side: 2 }), { atlas: p.m === 0, car: true, pipe: p.m === 11 }) }
     if (p.m === 11) mat.color.setScalar(3.2); if (p.m === 9 || p.m === 13) mat.color.setScalar(1.7)
     const o = new THREE.Mesh(g, mat); o.scale.setScalar(J.R); o.name = 'm' + p.m; o.receiveShadow = !m.b; o.castShadow = !m.b && ![1, 6, 9, 10, 12, 14].includes(p.m); o.renderOrder = m.b ? 5 : 0; o.frustumCulled = false; o.customDepthMaterial = depthM; jeep.add(o)
   }
@@ -184,7 +192,7 @@ export async function createScene(canvas, opts = {}) {
   const rearPlate = new THREE.Mesh(plateG, plateM); rearPlate.position.set(-2.112, 0.9935, 0); rearPlate.rotation.set(0, -PI / 2, 0); rearPlate.receiveShadow = true; jeep.add(rearPlate)
   const frontPlate = new THREE.Mesh(plateG, plateM); frontPlate.position.set(2.205, 0.56, 0); frontPlate.rotation.set(0, PI / 2, 0); frontPlate.receiveShadow = true; jeep.add(frontPlate)
   // dark tubs inside the wheel arches so no daylight shows through the rims
-  { const g = keep(new THREE.CylinderGeometry(0.4, 0.4, 0.02, 20)); g.setAttribute('aAo', new THREE.BufferAttribute(new Uint8Array(g.attributes.position.count).fill(12), 1, true)); const m = patch(new THREE.MeshStandardMaterial({ color: 0x030303, roughness: 0.9 })), im = new THREE.InstancedMesh(g, m, 4), M = new THREE.Matrix4().makeRotationX(PI / 2); [[1.31, 0.6], [1.31, -0.6], [-1.33, 0.6], [-1.33, -0.6]].forEach(([x, z], i) => { M.setPosition(x, 0.42, z); im.setMatrixAt(i, M) }); im.frustumCulled = false; m.customProgramCacheKey = () => 'tub'; const ob = m.onBeforeCompile; m.onBeforeCompile = s => { ob(s); s.vertexShader = s.vertexShader.replace('vec4 wp_ = vec4(transformed, 1.);', 'vec4 wp_ = instanceMatrix * vec4(transformed, 1.);') }; jeep.add(im) }
+  { const g = keep(new THREE.CylinderGeometry(0.4, 0.4, 0.02, 20)); g.setAttribute('aAo', new THREE.BufferAttribute(new Uint8Array(g.attributes.position.count).fill(12), 1, true)); const m = patch(new THREE.MeshStandardMaterial({ color: 0x030303, roughness: 0.9 })), im = new THREE.InstancedMesh(g, m, 4), M = new THREE.Matrix4().makeRotationX(PI / 2); [[1.31, 0.6], [1.31, -0.6], [-1.33, 0.6], [-1.33, -0.6]].forEach(([x, z], i) => { M.setPosition(x, 0.42, z); im.setMatrixAt(i, M) }); im.frustumCulled = false; m.customProgramCacheKey = () => 'tub'; const ob = m.onBeforeCompile; m.onBeforeCompile = s => { ob(s); s.vertexShader = s.vertexShader.replace('vec4 wp_ = vec4(transformed, 1.);', 'vec4 wp_ = instanceMatrix * vec4(transformed, 1.);').replace('vR = position * 5.;', 'vR = position * 5.; transformed.xz *= 1. - uApart;') }; jeep.add(im) }
 
   // ---------- concrete ----------
   U.uConc.value = keep(tex(iConcrete, { srgb: false, wrap: true, an: aniso })); U.uGroundAo.value = keep(tex(iAo, { srgb: false })); U.uGroundAo.value.minFilter = THREE.LinearFilter; U.uGroundAo.value.generateMipmaps = false
@@ -241,9 +249,9 @@ ${GLSL_LOT}
       { vec2 qq = q + (vec2(a.r, b.r) - .5) * vec2(.0045, .003) + (vec2(b.b, a.b) - .5) * .002; float inQ = step(abs(q.x - .5), .5) * step(abs(q.y - .5), .5); wd = texture2D(uWords, clamp(qq, .002, .998)).r;
         float flake = hgt * .55 + c.g * .42 + b.g * .16 + d4.r * -.25; wd = smoothstep(.35, .65, wd) * mix(.24, .96, smoothstep(.40, .56, flake)) * uPaint * inQ; }
       paintK = max(li, wd); col = mix(col, vec3(.70, .69, .655) * (.93 + det * .8), paintK); mottle_ = a.b;
-      if (uFrost > 0.) { float sn_ = smoothstep(.20, .50, vn(p * .5 + 1.3) * .5 + vn(p * 1.7) * .28 + c.g * .3) * uFrost * mix(1., .35, carAo(pc_) < .75 ? 1. : 0.); col = mix(col, vec3(.80, .84, .90), sn_ * .9); }
+      if (uFrost > 0.) { float sn_ = smoothstep(.20, .50, vn(p * .5 + 1.3) * .5 + vn(p * 1.7) * .28 + c.g * .3) * uFrost * mix(.35, 1., smoothstep(.50, .96, carAo(pc_) + (vn(p * 2.6) - .5) * .22)); col = mix(col, vec3(.80, .84, .90), sn_ * .9); }
       if (uSpot.w > 0.) { vec2 sq = abs(p - uSpot.xy); float ed = max(sq.x - 2.72, sq.y - 1.32), yl = smoothstep(fw.y + .055, .055, abs(ed)) , fi = smoothstep(.02, -.02, ed) * (.5 + .5 * smoothstep(-.9, 0., ed)); vec3 yc = mix(vec3(1., .86, 0.), vec3(.15, 1., .35), uSpot.z); col = mix(col, yc * .8, max(yl * .95, fi * .20) * uSpot.w); totalEmissiveRadiance += yc * (yl * .55 + fi * .05) * uSpot.w * (.75 + .25 * sin(uTime * 3.)); }
-      pud_ = 0.; if (uWet > 0.) { float low_ = vn(p * .23 + 3.7) * .62 + vn(p * .61 + 9.1) * .28 + vn(p * 1.9) * .10; pud_ = smoothstep(.42, .70, low_ - (hgt - .5) * .16 - .04 * paintK) * uWet; col *= mix(1., mix(.62, .44, pud_), uWet); }
+      pud_ = 0.; if (uWet > 0.) { float low_ = vn(p * .23 + 3.7) * .62 + vn(p * .61 + 9.1) * .28 + vn(p * 1.9) * .10; pud_ = smoothstep(.42, .70, low_ - (hgt - .5) * .16 - .04 * paintK) * uWet * mix(1., .35, smoothstep(10., 34., dist)); col *= mix(1., mix(.62, .44, pud_), uWet); }
       col = mix(col, vec3(dot(col, vec3(.3, .55, .15))) * vec3(1.02, 1., .97), .45 * uNight); if (uCap > .5) col = mix(col, vec3(dot(col, vec3(.3, .55, .15))) * vec3(.90, 1., 1.16), .85); diffuseColor.rgb = col;
       // shade under and beside the cars
       aoK = uCap > .5 ? 1. : mix(carAo(pc_), 1., uApart * .85); sunK2 = 1.;
@@ -260,14 +268,15 @@ ${GLSL_LOT}
       if (uBulbN > 0.) { vec3 bl = vec3(0.); for (int i = 0; i < ${NBULB}; i++) { if (float(i) >= uBulbN) break; vec2 o = p - uBulb[i].xy; bl += vec3(1., .62, .26) * uBulb[i].z / (dot(o, o) * 5. + .10); } add += bl * uBulbK * .34; }
       reflectedLight.directDiffuse += diffuseColor.rgb * add * mix(1., aoK, .7);
       // the car and the lights seen again in the wet ground
-      if (uMirrorOn > 0.) { vec4 mp = uMirrorM * vec4(vW, 1.); vec2 mu = mp.xy / mp.w + bump_.xz * vec2(.10, .16) * (.4 + pud_); float in_ = step(0., min(mu.x, mu.y)) * step(max(mu.x, mu.y), 1.); vec4 m_ = textureLod(uMirror, clamp(mu, 0., 1.), mix(3.2, .5, pud_)) * in_; float F_ = .035 + .965 * pow(1. - saturate(dot(normal, geometryViewDir)), 5.), k_ = uWet * mix(.55, 1., pud_);
+      if (uMirrorOn > 0.) { vec4 mp = uMirrorM * vec4(vW, 1.); vec2 mu = mp.xy / mp.w + bump_.xz * vec2(.10, .16) * (.4 + pud_); float in_ = step(0., min(mu.x, mu.y)) * step(max(mu.x, mu.y), 1.); vec4 m_ = textureLod(uMirror, clamp(mu, 0., 1.), mix(3.2, .5, pud_) + 2.4 * smoothstep(9., 30., dist)) * in_; float F_ = .035 + .965 * pow(1. - saturate(dot(normal, geometryViewDir)), 5.), k_ = uWet * mix(.55, 1., pud_) * mix(1., .3, smoothstep(9., 30., dist));
         reflectedLight.indirectSpecular = reflectedLight.indirectSpecular * (1. - m_.a * k_) + m_.rgb * F_ * k_ * 1.25; }`)
+      .replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor *= 1. - haze_(length(vViewPosition));')
   }
   const ground = new THREE.Mesh(keep(new THREE.CircleGeometry(78, 48)), groundM); ground.rotation.x = -PI / 2; ground.receiveShadow = true; ground.frustumCulled = false; scene.add(ground)
 
   // ---------- the real wall behind (from Garry's own footage) and trees around the lot ----------
   const backM = (map, glsl, extra) => keep(new THREE.ShaderMaterial({ transparent: true, toneMapped: false, side: 2, uniforms: { ...U, map: { value: map }, ...extra }, vertexShader: 'varying vec2 vUv; varying vec3 vW; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: `varying vec2 vUv; varying vec3 vW; uniform sampler2D map; uniform vec3 uWallTint; uniform float uPool, uNight, uGrey; void main(){ ${glsl} c.rgb = mix(c.rgb, vec3(dot(c.rgb, vec3(.3, .55, .15))) * .72 + vec3(.20, .225, .25) * (1. - uNight), uGrey * .62); gl_FragColor = c;\n#include <colorspace_fragment>\n}` }))
+    fragmentShader: `varying vec2 vUv; varying vec3 vW; uniform sampler2D map; uniform vec3 uWallTint; uniform float uPool, uNight, uGrey, uHaze; float th_(vec2 p){ p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); } float tn_(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(th_(i), th_(i + vec2(1., 0.)), f.x), mix(th_(i + vec2(0., 1.)), th_(i + 1.), f.x), f.y); } void main(){ ${glsl} c.rgb = mix(c.rgb, vec3(dot(c.rgb, vec3(.3, .55, .15))) * .72 + vec3(.20, .225, .25) * (1. - uNight), uGrey * .62); c.a *= 1. - uHaze * (1. - exp(-pow(distance(cameraPosition, vW) / 38., 1.4))); gl_FragColor = c;\n#include <colorspace_fragment>\n}` }))
   const WALLX = -25.5, WK = 0.92, WM = 22.1134 * WK, HM = 6.732 * WK
   const wallT = keep(tex(iWall, { flip: true, an: aniso })), treeT = keep(tex(iTrees, { flip: true, an: 2 })); treeT.wrapS = THREE.MirroredRepeatWrapping
   const wallM = backM(wallT, `vec4 c = texture2D(map, vUv); if (vW.z < -${(1.35 * 22.1134 * 0.92 - 6.2 - 0).toFixed(1)} && vUv.y > .772) c.a = 0.; if (c.a < .01) discard; vec3 lamp = vec3(0.); for (int i = 0; i < 5; i++) { vec3 d = vW - vec3(${(WALLX + 0.5).toFixed(2)}, 3.0, -36. + float(i) * 11.); lamp += vec3(1., .74, .42) * exp(-length(d.zy * vec2(.55, .9))) * step(vW.y, 2.9); } c.rgb = c.rgb * (uWallTint + lamp * uPool * .55);`)
@@ -275,7 +284,9 @@ ${GLSL_LOT}
   // picture runs left to right as you face it: its left end is the building's corner
   for (const [z, flip] of [[0, 1], [-WM, -1], [-2 * WM, 1]]) { const m = new THREE.Mesh(wg, wallM); m.position.set(WALLX, HM / 2, z); m.rotation.y = PI / 2; m.scale.x = flip; m.renderOrder = -2; wall.add(m) }
   wall.position.z = 6.2; scene.add(wall)
-  const treeM = backM(treeT, `vec4 c = texture2D(map, vUv); if (c.a < .01) discard; c.rgb = mix(c.rgb, vec3(.30, .40, .52), .10 * (1. - uNight)) * uWallTint; c.rgb += vec3(1., .75, .45) * uPool * .012 * smoothstep(6., 0., vW.y);`)
+  // the same strip goes around six times: every stretch gets its own tree heights, and leaves catch light so it does not look painted
+  const treeM = backM(treeT, `float an_ = atan(vW.z, vW.x) * 12., wt_ = .265; float hi_ = .80 + .13 * sin(an_ * 1.31 + .7) + .07 * sin(an_ * 3.17 + 2.1); vec2 tu_ = vec2(vUv.x + .035 * sin(an_ * .83 + 1.9), vUv.y > wt_ ? min(wt_ + (vUv.y - wt_) / hi_, .995) : vUv.y); vec4 c = texture2D(map, tu_); if (c.a < .01) discard;
+    if (vUv.y > wt_) { vec2 lp_ = vec2(atan(vW.z, vW.x) * 76., vW.y); float px_ = max(fwidth(lp_.y), .001), lf_ = (tn_(lp_ * 2.3) - .5) * smoothstep(.45, .12, px_) + (tn_(lp_ * 5.9 + 7.) - .5) * smoothstep(.17, .05, px_) * .9 + (tn_(lp_ * 13. + 3.) - .5) * smoothstep(.08, .02, px_) * .7; c.rgb *= clamp(1. + lf_ * .75, .45, 1.6); c.rgb *= mix(.82, 1.06, smoothstep(.27, .75, vUv.y)); } c.rgb = mix(c.rgb, vec3(.30, .40, .52), .10 * (1. - uNight)) * uWallTint; c.rgb += vec3(1., .75, .45) * uPool * .012 * smoothstep(6., 0., vW.y);`)
   const TR = 76, treeH = 10.4, treeG = keep(new THREE.CylinderGeometry(TR, TR, treeH, 72, 1, true)); { const u = treeG.attributes.uv; for (let i = 0; i < u.count; i++) u.setX(i, u.getX(i) * 6) }
   const trees = new THREE.Mesh(treeG, treeM); trees.position.y = treeH / 2 - 0.25; trees.rotation.y = 0.35; trees.renderOrder = -3; scene.add(trees)
 
@@ -320,15 +331,15 @@ ${GLSL_LOT}
   let engine = null, engineP = null
   // the engine is only fetched where someone gets to see it
   const addEngine = () => engineP ||= (async () => {
-    const buf = await unzip(await get('engine.bin', 149)), h = new DataView(buf), nv = h.getUint32(0, true), ni = h.getUint32(4, true), sc = h.getFloat32(8, true); if (dead) return
-    const P = new Int16Array(buf, 16, nv * 4), N = new Int8Array(buf, 16 + nv * 8, nv * 4), I = new Uint16Array(buf.slice(16 + nv * 12, 16 + nv * 12 + ni * 2)), ao = new Uint8Array(nv).fill(205), col = new Uint8Array(nv * 4), part = new Float32Array(nv).fill(19), L = [[92, 0.46], [20, 0.40], [120, 0.28], [10, 0.42]]
+    const buf = await unzip(await get('engine.bin', 331)), h = new DataView(buf), nv = h.getUint32(0, true), ni = h.getUint32(4, true), sc = h.getFloat32(8, true); if (dead) return
+    const P = new Int16Array(buf, 16, nv * 4), N = new Int8Array(buf, 16 + nv * 8, nv * 4), I = new Uint16Array(buf.slice(16 + nv * 12, 16 + nv * 12 + ni * 2)), ao = new Uint8Array(nv).fill(205), col = new Uint8Array(nv * 4), part = new Float32Array(nv).fill(19), L = [[92, 0.66], [20, 0.62], [120, 0.48], [10, 0.6]]
     for (let i = 0; i < nv; i++) { const [c, ro] = L[P[i * 4 + 3]] || L[0]; col.set([c, c, c * 1.01, ro * 255], i * 4); ao[i] = 90 + 140 * clamp(0.5 + N[i * 4 + 1] / 254) }
     const g = keep(new THREE.BufferGeometry()), k = 0.80 * sc, Q = new Float32Array(nv * 3); for (let i = 0; i < nv; i++) { Q[i * 3] = (P[i * 4] / 32767 * k + PIVOT.engine[0]) / J.R; Q[i * 3 + 1] = (P[i * 4 + 1] / 32767 * k + PIVOT.engine[1]) / J.R; Q[i * 3 + 2] = P[i * 4 + 2] / 32767 * k / J.R }
     g.setAttribute('position', new THREE.BufferAttribute(Q, 3)); g.setAttribute('normal', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(N, 4), 3, 0, true)); g.setAttribute('aAo', new THREE.BufferAttribute(ao, 1, true)); g.setAttribute('aPart', new THREE.BufferAttribute(part, 1)); g.setAttribute('color', new THREE.BufferAttribute(col, 4, true)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.boundingSphere = new THREE.Sphere(V3(0, 0, 0), 0.6)
     const m = patch(new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.85, roughness: 0.34, side: 2 }), { car: true })
     engine = new THREE.Mesh(g, m); engine.scale.setScalar(J.R); engine.frustumCulled = false; engine.castShadow = engine.receiveShadow = true; engine.customDepthMaterial = depthM; engine.layers.enable(1); engine.visible = false; jeep.add(engine)
     await renderer.compileAsync(scene, camera); shadowFor = ''; kick()
-  })().catch(() => {})
+  })().catch(() => { setTimeout(() => { engineP = null }, 4000) }) // asked for again on a later scroll
 
   // ---------- rain and snow around the camera ----------
   const DROPS = weak ? 700 : 1400, rainG = keep(new THREE.InstancedBufferGeometry()); { const q = new THREE.PlaneGeometry(1, 1), a = new Float32Array(DROPS * 4); let sd = 7; for (let i = 0; i < a.length; i++) a[i] = (sd = (sd * 16807) % 2147483647) / 2147483647; rainG.index = q.index; rainG.setAttribute('position', q.attributes.position); rainG.setAttribute('aR', new THREE.InstancedBufferAttribute(a, 4)); rainG.instanceCount = DROPS }
@@ -391,7 +402,8 @@ ${GLSL_LOT}
   let envs = []
   const bakeEnv = () => {
     const pm = new THREE.PMREMGenerator(renderer), size = weak || min(innerWidth, innerHeight) < 600 ? 256 : 512, tm = renderer.toneMapping; envs.forEach(e => e.dispose()); envs = []
-    jeep.visible = glow.visible = garry.visible = false; skyBall.visible = true; U.uCap.value = 1; scene.environment = null; const cs = sun.shadow; void cs
+    for (const k of ['uGrey', 'uWet', 'uRain', 'uFrost', 'uMirrorOn', 'uHaze']) U[k].value = 0 // the reflections are always of the dry lot; the next picture sets these again
+    rain.visible = bulbs.visible = false; jeep.visible = glow.visible = garry.visible = false; skyBall.visible = true; U.uCap.value = 1; scene.environment = null; const cs = sun.shadow; void cs
     const flat = new THREE.AmbientLight(0xffffff, 0); scene.add(flat)
     for (const n of [0, 1]) { skyM.uniforms.uN.value = n; if (n) { apply(0.99); flat.color.setRGB(0.5, 0.65, 1); flat.intensity = 0.09; U.uLamp.value = 0; U.uPaint.value = 0; U.uTail.value = 0 } else { apply(0); flat.color.setRGB(0.45, 0.7, 1); flat.intensity = 1.0 } envs.push(pm.fromScene(scene, 0, 0.1, 260, { size, position: new THREE.Vector3(0, 0.95, 0) })) }
     scene.remove(flat); renderer.toneMapping = tm; pm.dispose(); jeep.visible = glow.visible = true; skyBall.visible = false; U.uCap.value = 0; scene.environment = envs[0].texture; U.uEnvN.value = envs[1].texture
@@ -414,7 +426,7 @@ ${GLSL_LOT}
   const words = len => [[WORD.x0, 0, -WORD.w / 2], [WORD.x0, 0, WORD.w / 2], [WORD.x0 + len, 0, -WORD.w / 2], [WORD.x0 + len, 0, WORD.w / 2]]
   let W = 1, H = 1, dpr = 1
   const v3 = new THREE.Vector3(), M4 = new THREE.Matrix4(), UP = new THREE.Vector3(0, 1, 0)
-  const S = { shot: 'hero', t: 0, frame: null, horizonY: null, personPx: null, personX: null, angle: 'front', pointer: { x: 0, y: 0 }, az: 38, el: 6, paint: null, day: 0, lamp: null, shake: 0, wet: 0, rain: 0, snow: 0, grey: 0, car: null, spot: null, tall: 0, view: 0 }
+  const S = { shot: 'hero', t: 0, frame: null, horizonY: null, personPx: null, personX: null, angle: 'front', pointer: { x: 0, y: 0 }, az: 38, el: 6, paint: null, day: 0, lamp: null, shake: 0, wet: 0, rain: 0, snow: 0, grey: 0, haze: 0, car: null, spot: null, tall: 0, view: 0 }
   const around = (az, r, h) => [r * cos(az * RAD), h, -r * sin(az * RAD)] // az from the nose towards the driver's side
   const frameOf = () => { const f = S.frame || {}; const w = clamp(num(f.w, W * 0.92), 40, 9999), h = clamp(num(f.h, H * 0.7), 40, 9999); return { x: num(f.x, (W - w) / 2), y: num(f.y, (H - h) / 2), w, h } }
   // focal length and picture centre that put the points neatly inside the frame
@@ -471,7 +483,7 @@ ${GLSL_LOT}
 
   // ---------- the Jeep in pieces ----------
   // where each part floats when everything is apart: shift in metres, turn in degrees
-  const APART = { hood: [0.25, 1.05, 0, 0, 0, 14], nose: [1.15, 0.02, 0, 0, 0, -4], doorFL: [0.30, 0.12, -1.25, 0, -16, 0], doorFR: [0.30, 0.12, 1.25, 0, 16, 0], doorRL: [-0.45, 0.12, -1.15, 0, 10, 0], doorRR: [-0.45, 0.12, 1.15, 0, -10, 0], gate: [-1.15, 0.42, 0, 0, 0, 12], tail: [-1.0, -0.06, 0, 0, 0, 5], roof: [-0.25, 1.5, 0, 0, 0, -3], screen: [0.62, 1.12, 0, 0, 0, 8], wheelFL: [0.40, -0.02, -1.05, 0, 14, 0], wheelFR: [0.40, -0.02, 1.05, 0, -14, 0], wheelRL: [-0.35, -0.02, -1.05, 0, -10, 0], wheelRR: [-0.35, -0.02, 1.05, 0, 10, 0], seats: [-0.05, 0.98, 0, 0, 0, 0], steer: [0.30, 0.98, -0.10, 0, 0, 0], fenderL: [0.40, 0.30, -0.72, 0, -8, 0], fenderR: [0.40, 0.30, 0.72, 0, 8, 0], engine: [0.10, 0.62, 0, 0, 0, 0], shell: [0, 0.16, 0, 0, 0, 0] }
+  const APART = { hood: [0.25, 1.05, 0, 0, 0, 14], nose: [1.15, 0.02, 0, 0, 0, -4], doorFL: [0.30, 0.12, -1.25, 0, -16, 0], doorFR: [0.30, 0.12, 1.25, 0, 16, 0], doorRL: [-0.45, 0.12, -1.15, 0, 10, 0], doorRR: [-0.45, 0.12, 1.15, 0, -10, 0], gate: [-1.15, 0.42, 0, 0, 0, 12], tail: [-1.0, -0.06, 0, 0, 0, 5], roof: [-0.25, 1.5, 0, 0, 0, -3], screen: [0.62, 1.46, 0, 0, 0, 8], wheelFL: [0.40, -0.02, -1.05, 0, 14, 0], wheelFR: [0.40, -0.02, 1.05, 0, -14, 0], wheelRL: [-0.35, -0.02, -1.05, 0, -10, 0], wheelRR: [-0.35, -0.02, 1.05, 0, 10, 0], seats: [-0.05, 0.98, 0, 0, 0, 0], steer: [0.30, 0.98, -0.10, 0, 0, 0], fenderL: [0.40, 0.30, -0.72, 0, -8, 0], fenderR: [0.40, 0.30, 0.72, 0, 8, 0], engine: [0.10, 0.62, 0, 0, 0, 0], shell: [0, 0.16, 0, 0, 0, 0] }
   // the stops: which parts step forward, from where we look, and the points that must fit in the picture
   const STOPS = [
     { parts: ['doorFL', 'doorRL'], az: 70, h: 0.95, r: 7.6, out: [0, 0.16, -0.55], spin: [0, -8, 0], box: [[-1.6, 0.15, -2.6], [1.5, 1.9, -1.8]] },
@@ -482,23 +494,24 @@ ${GLSL_LOT}
     { parts: ['steer'], az: 62, h: 1.7, r: 6.6, out: [0.25, 0.42, -0.72], spin: [0, 30, 70], box: [[0.35, 1.9, -1.55], [1.35, 2.85, -0.75]] },
   ]
   const A0 = 0.11, A1 = 0.90, WIDTH = (A1 - A0) / STOPS.length
-  const stopAt = (t, i) => { const c = A0 + WIDTH * i, e = 0.022; return smooth(c - e, c + e, t) * (1 - smooth(c + WIDTH - e, c + WIDTH + e, t)) }
+  const stopAt = (t, i) => { const c = A0 + WIDTH * i, e = 0.036; return smooth(c - e, c + e, t) * (1 - smooth(c + WIDTH - e, c + WIDTH + e, t)) }
   function apartPose(t, now) {
     const e = smooth(0.015, A0 - 0.01, t) * (1 - smooth(A1 + 0.005, 0.965, t)), tall = S.tall, bob = reducedMotion ? 0 : now / 1000
     U.uApart.value = smooth(0.05, 0.6, e); if (engine) engine.visible = e > 0.02
     for (const n in APART) {
       const [x, y, z, a, b, c] = APART[n], i = IDX[n], k = clamp(e * 1.25 - (i % 5) * 0.05), s = k * k * (3 - 2 * k); let f = 0, st = null
       STOPS.forEach((q, j) => { if (q.parts.includes(n)) { f = stopAt(t, j); st = q } })
+      const s2 = n === 'steer' ? stopAt(t, 2) * s : 0, float = 1 + 0.28 * tall * (1 - stopAt(t, 0)) // the wheel goes with the seats; the roof stays under the words at the doors
       const fl = sin(bob * 0.9 + i * 1.7) * 0.022 * s, w = f * s, m = i % 2 ? 1 : -1, wheel = n.startsWith('wheel')
-      pose(n, x * s * (1 - 0.22 * tall) + (st ? st.out[0] * w * (st.parts[1] === n ? -1 : 1) : 0), y * s * (1 + 0.28 * tall) + fl + (st ? st.out[1] * w : 0), z * s * (1 - 0.18 * tall) + (st ? st.out[2] * w : 0), a * s + fl * 40 * m, b * s + (st ? st.spin[1] * w : 0), c * s + (st ? st.spin[2] * w * (wheel ? 1 : 0.35) : 0) - (wheel ? s * 60 : 0))
+      pose(n, x * s * (1 - 0.22 * tall) + (st ? st.out[0] * w * (st.parts[1] === n ? -1 : 1) : 0) + s2 * 0.55, y * s * float + fl + (st ? st.out[1] * w : 0) + s2 * 0.62, z * s * (1 - 0.18 * tall) + (st ? st.out[2] * w : 0), a * s + fl * 40 * m, b * s + (st ? st.spin[1] * w : 0), c * s + (st ? st.spin[2] * w * (wheel ? 1 : 0.35) : 0) - (wheel ? s * 60 : 0))
     }
     settle(); return e
   }
   const ALLBOX = [[-3.3, 0, -2.3], [3.4, 3.0, 2.3]], corners = ([a, b]) => { const o = []; for (const x of [a[0], b[0]]) for (const y of [a[1], b[1]]) for (const z of [a[2], b[2]]) o.push([x, y, z]); return o }
   function apartCam(t) {
-    const e = smooth(0, A0, t) * (1 - smooth(A1, 1, t)); let az = 0, h = 0, r = 0, tw = [0, 0, 0], W0 = 0
+    const e = smooth(0, A0, t) * (1 - smooth(A1, 1, t)); let az = 0, h = 0, r = 0, tw = [0, 0, 0], W0 = 0; const turn = i => (i < 0 ? 0 : 9 * clamp((A0 + WIDTH * (i + 0.5) - t) / WIDTH, -0.7, 0.7)) // a slow turn during each stop
     const list = [[{ az: t < 0.5 ? 56 : 42, h: 0.9, r: 7.6, box: ALLBOX }, 1e-3 + (1 - smooth(A0 - 0.02, A0 + 0.035, t)) + smooth(A1 - 0.03, A1 + 0.03, t)], ...STOPS.map((q, i) => [q, stopAt(t, i)])], F = []
-    for (const [q, w] of list) { if (w < 1e-4) continue; const b = q.box, c = [0, 1, 2].map(i => (b[0][i] + b[1][i]) / 2 * (q.box === ALLBOX && i !== 1 ? 0 : 0.55) + (i === 1 ? 0.45 : 0)); az += q.az * w; h += q.h * w; r += q.r * w; c.forEach((v, i) => { tw[i] += v * w }); W0 += w; F.push([q, w]) }
+    for (const [q, w] of list) { if (w < 1e-4) continue; const b = q.box, c = [0, 1, 2].map(i => (b[0][i] + b[1][i]) / 2 * (q.box === ALLBOX && i !== 1 ? 0 : 0.55) + (i === 1 ? 0.45 : 0)); az += (q.az + turn(STOPS.indexOf(q))) * w; h += q.h * w; r += q.r * w; c.forEach((v, i) => { tw[i] += v * w }); W0 += w; F.push([q, w]) }
     az /= W0; h /= W0; r /= W0; tw = tw.map(v => v / W0); const pos = around(az, r, h), fr = frameOf(), o = { pos, tgt: tw, f: 0, cx: 0, cy: 0, near: 0.1 }; let lf = 0
     for (const [q, w] of F) { const wide = q.box === ALLBOX, a = fit(pos, tw, wide ? (e < 1 ? corners(ALLBOX).map((p, i) => p.map((v, k) => lerp(corners([[-2.3, 0, -1], [2.3, 1.7, 1]])[i][k], v, e))) : corners(ALLBOX)) : corners(q.box), fr); if (!wide) { const k = 0.86, mx = fr.x + fr.w / 2, my = fr.y + fr.h / 2; a.f *= k; a.cx = mx + (a.cx - mx) * k; a.cy = my + (a.cy - my) * k } lf += Math.log(a.f) * w; o.cx += a.cx * w; o.cy += a.cy * w }
     o.f = exp(lf / W0); o.cx /= W0; o.cy /= W0; return o
@@ -516,7 +529,7 @@ ${GLSL_LOT}
 
   // ---------- running ----------
   let shaking = false, parted = false, away = false, dayShow = 0, on = false, raf = 0, dirty = true, last = 0, tShow = 0, azShow = 38, elShow = 6, glide = null, cut = true, dead = false; const pShow = { x: 0, y: 0 }
-  const api = { lost: false, frames: 0, ms: 0, renderer, camera }
+  const api = { lost: renderer.getContext().isContextLost(), frames: 0, ms: 0, renderer, camera }
   function poseShadow(day) {
     // the shadow picture only covers what matters, and is only redrawn when the sun or he moves
     const hero = S.shot === 'hero', ap = S.shot === 'apart', cx = S.shot === 'park' && S.car ? S.car.x : 0, cz = S.shot === 'park' && S.car ? S.car.z : 0, key = [hero && garry.position.x.toFixed(3) + garry.position.z.toFixed(3), sun.position.x.toFixed(2), sun.position.y.toFixed(2), sun.position.z.toFixed(2)].join()
@@ -533,9 +546,9 @@ ${GLSL_LOT}
     const moved = S.shot === 'park' && S.car; if (moved) { const c = S.car; jeep.position.set(c.x, 0, c.z); jeep.rotation.y = -c.h; U.uCar.value.set(c.x, c.z, cos(c.h), sin(c.h)); for (const w of ['wheelFL', 'wheelFR', 'wheelRL', 'wheelRR']) pose(w, 0, 0, 0, 0, w[5] === 'F' ? -(c.steer || 0) / RAD : 0, -(c.roll || 0) / RAD); away = true } else if (away) { away = false; jeep.position.set(0, 0, 0); jeep.rotation.y = 0; U.uCar.value.set(0, 0, 1, 0); for (const n of NAMES) pose(n) }
     if (S.shake > 0 && S.shot === 'hero') { const k = S.shake * 0.0022; jeep.rotation.x = k * sin(now * 0.071); jeep.position.y = k * 0.9 * sin(now * 0.093 + 1); shaking = true; more = true } else if (shaking) { shaking = false; jeep.rotation.x = 0; jeep.position.y = 0 }
     const out = ['hero', 'drive', 'park'].includes(S.shot), wx = out ? S.rain : 0, sn = out ? S.snow : 0
-    U.uGrey.value = out ? S.grey : 0; U.uRain.value = wx; rainM.uniforms.uSnow.value = sn > 0 ? 1 : 0; U.uFrost.value = sn; U.uWet.value = S.shot === 'lights' ? 1 : out ? S.wet : 0; rain.visible = wx > 0 || sn > 0
+    U.uGrey.value = out ? S.grey : 0; U.uHaze.value = out ? S.haze : 0; U.uRain.value = wx; rainM.uniforms.uSnow.value = sn > 0 ? 1 : 0; U.uFrost.value = sn; U.uWet.value = S.shot === 'lights' ? 1 : out ? S.wet : 0; rain.visible = wx > 0 || sn > 0
     U.uSpot.value.set(...(S.shot === 'park' && S.spot ? [S.spot.x, S.spot.z, S.spot.done ? 1 : 0, 1] : [0, 0, 0, 0])); bulbs.visible = S.shot === 'lights'; U.uBulbN.value = 0
-    if (!reducedMotion && (rain.visible || S.shot === 'park' || S.shot === 'apart' || bulbs.visible)) { U.uTime.value = (now / 1000) % 600; more = true }
+    if (!reducedMotion && (rain.visible || S.shot === 'park' || S.shot === 'apart' || (bulbs.visible && S.notes > 0))) { U.uTime.value = (now / 1000) % 600; more = true }
     if (S.shot === 'drive') { apply(tShow); cam = driveCam(tShow) }
     else if (S.shot === 'apart') { apply(0); setSun(24, 40, 4.6); parted = true; apartPose(tShow, now); cam = apartCam(tShow); shadowFor = '' }
     else if (S.shot === 'park') { apply(S.day); U.uPaint.value = 0; cam = parkCam(dt); shadowFor = '' }
@@ -561,22 +574,23 @@ ${GLSL_LOT}
     cut = false; U.uOpen.value = S.shot === 'angle' && hypot(cam.pos[0], cam.pos[2]) < 2 ? 1 : 0; aim(cam); poseShadow(sun.intensity); rainM.uniforms.uAt.value.copy(camera.position); const wet = U.uWet.value > 0.01; if (wet) mirror(); U.uMirrorOn.value = wet ? 1 : 0; renderer.render(scene, camera); api.frames++; try { opts.onFrame && opts.onFrame(api, now) } catch {} return more
   }
   // A phone that can't keep up gets a slightly softer picture instead of a stuttering one.
-  let eased = 1, pace = 16, paced = 0, chained = false
+  let eased = 1, pace = 16, paced = 0, chained = false, smoothly = 0, raised = 0
   function watch(gap) {
-    if (gap > 200) { paced = 0; return }
-    pace += (gap - pace) * 0.1
-    if (++paced > 30 && pace > 38 && eased > 0.7) { eased *= 0.8; paced = 0; pace = 16; resize() }
+    if (gap > 200) { paced = smoothly = 0; return }
+    pace += (gap - pace) * 0.1; smoothly = pace < 20 ? smoothly + 1 : 0
+    if (++paced > 30 && pace > 38 && eased > 0.7) { eased *= 0.8; paced = smoothly = 0; pace = 16; resize() }
+    else if (smoothly > 180 && eased < 1 && raised < 2) { raised++; eased = min(1, eased / 0.8); paced = smoothly = 0; resize() } // it was only a busy moment
   }
   function loop(now) { raf = 0; if (!on || dead || api.lost) return; if (chained) watch(now - last); const t = performance.now(); if (now - last > 200) last = now - 16; dirty = false; const more = chained = draw(now); api.ms = performance.now() - t; if (more || dirty) kick() }
   const kick = () => { dirty = true; if (on && !raf && !dead && !api.lost) raf = requestAnimationFrame(loop) }
-  function resize() { if (dead) return; W = max(1, canvas.clientWidth || innerWidth); H = max(1, canvas.clientHeight || innerHeight); dpr = max(0.8, min(devicePixelRatio || 1, weak ? 1.5 : 2) * eased); renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); shadowFor = ''; if (on) { last = performance.now() - 16; dirty = false; if (draw(performance.now())) kick() } else dirty = true }
+  function resize(force) { if (dead) return; W = max(1, canvas.clientWidth || innerWidth); H = max(1, canvas.clientHeight || innerHeight); dpr = typeof force === 'number' ? force : max(0.8, min(devicePixelRatio || 1, weak ? 1.5 : 2) * eased); renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); shadowFor = ''; if (on) { last = performance.now() - 16; dirty = false; if (draw(performance.now())) kick() } else dirty = true }
   function set(o) {
     if (!o || typeof o !== 'object' || dead) return
     if (['hero', 'drive', 'angle', 'free', 'apart', 'park', 'lights'].includes(o.shot) && o.shot !== S.shot) { S.shot = o.shot; cut = true }
-    for (const k of ['shake', 'day', 'wet', 'rain', 'snow', 'grey', 'tall', 'view', 'notes', 'slow']) if (k in o) S[k] = num(+o[k], S[k] || 0)
+    for (const k of ['shake', 'day', 'wet', 'rain', 'snow', 'grey', 'haze', 'tall', 'view', 'notes', 'slow']) if (k in o) S[k] = num(+o[k], S[k] || 0)
     if ('lamp' in o) S.lamp = o.lamp === null ? null : clamp(num(+o.lamp, 0)); if ('pick' in o) S.pick = num(+o.pick, -1); if ('car' in o) S.car = o.car; if ('spot' in o) S.spot = o.spot
     if ('t' in o) S.t = clamp(num(+o.t, S.t)); if ('az' in o) S.az = num(+o.az, S.az); if ('el' in o) S.el = clamp(num(+o.el, S.el), 0, 38); if (o.paint) paintTo = o.paint === 'black' ? BLACK.clone() : new THREE.Color(o.paint); if (o.frame && typeof o.frame === 'object') S.frame = o.frame; else if (o.frame === null) S.frame = null
-    for (const k of ['horizonY', 'personPx', 'personX']) if (k in o) S[k] = num(o[k], S[k]); if (Object.hasOwn(SHOTS, o.angle)) S.angle = o.angle
+    for (const k of ['horizonY', 'personPx', 'personX']) if (k in o) S[k] = num(o[k], S[k]); if (Object.keys(SHOTS).includes(o.angle)) S.angle = o.angle
     if (o.pointer && typeof o.pointer === 'object') S.pointer = { x: clamp(num(o.pointer.x, 0), -1, 1), y: clamp(num(o.pointer.y, 0), -1, 1) }
     kick()
   }

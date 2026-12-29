@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en-CA">
+<html lang="en-CA" class="no3d">
 <head>
 <meta charset="utf-8">
 <title>Garry Chauhan | Cars, websites and video edits in Vancouver</title>
@@ -24,6 +24,8 @@
 <link rel="preload" as="image" href="/img/garry.webp" type="image/webp" fetchpriority="high">
 <script>
 document.documentElement.className = 'js'
+// a script that never arrives: show the page without 3D, not a dead start button
+addEventListener('error', function (e) { if (e.target && e.target.tagName === 'SCRIPT') document.documentElement.className = 'js no3d' }, true)
 // The first visit opens in the dark with a start button. Skipped for links to a section, calm-motion settings and data saving.
 try {
   if (!location.hash && !/[?&]no3d/.test(location.search) && !sessionStorage.started && !matchMedia('(prefers-reduced-motion: reduce)').matches && !(navigator.connection || {}).saveData) {
@@ -43,6 +45,7 @@ try {
 
 <!--#menu-->
 <header class="top">
+  <button type="button" class="link" data-menu aria-haspopup="dialog">Menu</button>
   <nav aria-label="Pages">
     <a href="find/">Find your car</a><a href="buying/">How buying works</a><a href="first-car/">First car</a><a href="trade-in/">Trade-ins</a><a href="work/">My work</a><a href="play/">Play with the Jeep</a><a href="questions/">Questions</a>
   </nav>
@@ -54,7 +57,7 @@ try {
       <img class="me" id="me" src="/img/garry.webp" width="652" height="1500" alt="Garry Chauhan in a dark jacket, smiling and pointing at the camera">
       <div class="ignite" id="ignite">
         <button type="button" class="push" id="push" aria-label="Start the engine"><i class="ring"></i><span><small>Engine</small>Start</span></button>
-        <p><button type="button" class="link" id="mute" aria-pressed="true">Sound on</button><button type="button" class="link" id="skipstart">Skip</button></p>
+        <p><button type="button" class="link" id="mute">Sound on</button><button type="button" class="link" id="skipstart">Skip</button></p>
       </div>
       <div class="herocopy">
         <p class="now" id="now"></p>
@@ -63,6 +66,7 @@ try {
           <a class="btn" href="#book">Book a visit</a>
           <a class="btn clear" href="#ask">Ask me anything</a>
         </div>
+        <noscript><p class="nojs">The booking, photo and 3D parts need JavaScript. Call or text me at 236-863-4207.</p></noscript>
       </div>
     </section>
   </div>
@@ -104,7 +108,7 @@ try {
     </div>
     <div class="skill wide">
       <h3>Video edits</h3>
-      <p>I'm in these, and the edits are mine too. They're here to show my editing, not to sell these cars.</p>
+      <p>I'm in these, and the edits are mine too. They're here to show my editing, not to sell these cars. Tap one to stop it.</p>
       <div class="reels" id="reels" tabindex="0" role="group" aria-label="Three short clips from my reels">
         <video muted loop playsinline preload="none" data-poster="media/edit2.webp" data-src="media/edit2.mp4" width="480" height="854" aria-label="3D lettering turns around Garry in front of a grey car"></video>
         <video muted loop playsinline preload="none" data-poster="media/edit1.webp" data-src="media/edit1.mp4" width="480" height="854" aria-label="Garry on the lot as big 3D letters drop in behind, then a muddy car is wiped clean"></video>
@@ -124,7 +128,8 @@ try {
 
   <section class="explore" id="explore">
     <div class="apart" id="apart">
-      <div class="astage">
+      <h2 class="sr">Look around</h2>
+      <div class="astage"><i class="still"></i>
         <p class="part first" data-part="-1"><b>Look around</b><i>Every part goes somewhere.</i></p>
         <!--#parts-->
         <p class="part last" data-part="6"><b>That's all of it</b><i>Still have a question? <a href="questions/">Read the answers</a> or <a href="play/">play with the Jeep</a>.</i></p>
@@ -140,7 +145,8 @@ try {
       <p class="lead">Buying a car, or just thinking about it? Type it the way you'd say it.</p>
       <form id="askform" novalidate>
         <label class="sr" for="question">Your question</label>
-        <textarea id="question" rows="3" maxlength="1200" placeholder="What do you want to know before you buy?"></textarea>
+        <textarea id="question" rows="3" maxlength="1200" placeholder="What do you want to know before you buy?" aria-describedby="asktop"></textarea>
+        <p class="status" id="asktop" role="status"></p>
         <div class="chips" id="askchips" role="group" aria-label="Common questions"></div>
         <label class="field" for="askname"><span>Your name</span><input id="askname" autocomplete="name" maxlength="60" data-name></label>
         <div class="row">
@@ -170,9 +176,9 @@ try {
     <div class="owe" id="owe">
       <h3>Still paying for it?</h3>
       <p>Move the two sliders and see what happens to your loan.</p>
-      <label for="worth"><span>Your car is worth</span><output id="worthout" for="worth"></output></label>
+      <label for="worth"><span>Your car is worth</span><output id="worthout" for="worth" aria-live="off"></output></label>
       <input type="range" id="worth" min="0" max="80000" step="500" value="22000">
-      <label for="owed"><span>You still owe</span><output id="owedout" for="owed"></output></label>
+      <label for="owed"><span>You still owe</span><output id="owedout" for="owed" aria-live="off"></output></label>
       <input type="range" id="owed" min="0" max="80000" step="500" value="27000">
       <p class="result" id="oweresult" aria-live="polite"></p>
       <p class="fine">Example numbers, to show how it works. Not an offer.</p>
@@ -209,7 +215,7 @@ try {
       </div>
       <button class="btn" id="photosend">Send to Garry</button>
       <div class="twostep" id="twostep" tabindex="-1" hidden>
-        <p><b>First,</b> open my chat. The message is already typed in.</p>
+        <p><b>Open my chat.</b> The message is already typed in.</p>
         <div class="row"><a class="btn" id="stepchat" target="_blank" rel="noopener" href="https://wa.me/12368634207">Open WhatsApp</a><a class="btn clear" id="steptext" href="sms:+12368634207">Text instead</a></div>
         <div id="stepshare"><p><b>Then</b> come back and send the photos to the same chat.</p>
         <div class="row"><button type="button" class="btn" id="sharebtn">Share my photos</button></div></div>
@@ -268,7 +274,7 @@ try {
 <dialog class="sheet" id="sheet" aria-labelledby="sheeth">
   <form id="lightform" novalidate>
     <h2 id="sheeth">Leave a light</h2>
-    <label class="field" for="lnote"><span>Your note</span><textarea id="lnote" rows="3" maxlength="140" placeholder="Say hi. Tell me about your car."></textarea></label>
+    <label class="field" for="lnote"><span>Your note</span><textarea id="lnote" rows="3" maxlength="140" placeholder="Say hi. Tell me about your car." aria-describedby="lightstatus"></textarea></label>
     <label class="field" for="lname"><span>First name</span><input id="lname" autocomplete="given-name" maxlength="24"></label>
     <p class="fine">I read every note first. If I add yours, everyone can see the note and your first name here.</p>
     <div class="row"><button class="btn" data-via="whatsapp">Send on WhatsApp</button><button class="btn clear" data-via="sms">Send as a text</button><button type="button" class="link" id="sheetclose">Close</button></div>
@@ -290,7 +296,6 @@ try {
   <a class="on" href="#book">Book</a>
 </nav>
 
-<noscript><p class="nojs">Call or text me at 236-863-4207. The booking and photo tools need JavaScript.</p></noscript>
 <script type="module" src="/src/main.js"></script>
 </body>
 </html>

@@ -33,7 +33,7 @@ export function kindOf(words = '') {
   if (/snow|flurr|ice pellet|blizzard/.test(w)) return 'snow'
   if (/thunder|squall/.test(w)) return 'storm'
   if (/drizzle/.test(w)) return 'drizzle'
-  if (/rain|shower|hail/.test(w)) return 'rain'
+  if (/rain|shower|hail|precip/.test(w)) return 'rain'
   if (/fog|mist|haze|smoke/.test(w)) return 'fog'
   if (/mostly cloudy|overcast/.test(w)) return 'cloud'
   if (/partly|mainly|mix|few|clearing|cloudy periods/.test(w)) return 'some'
@@ -45,7 +45,9 @@ export function lookOf(kind, words = '') {
   let [rain, wet, snow, grey] = LOOK[kind] || LOOK.clear
   if (/light/i.test(words)) { rain *= 0.65; snow *= 0.7 }
   if (/heavy/i.test(words)) { rain = Math.min(1, rain * 1.4); snow = Math.min(1, snow * 1.3) }
-  return { rain, wet, snow, grey }
+  // fog hides the far end of the lot, smoke and haze a little less, and those leave the ground dry
+  const dry = /smoke|haze/i.test(words); if (dry) wet = 0
+  return { rain, wet, snow, grey, haze: kind === 'fog' ? (dry || /mist/i.test(words) ? 0.6 : 1) : 0 }
 }
 export function sentence(temp, kind, night = false, words = '') {
   const t = Number.isFinite(temp) ? `${Math.round(temp) || 0}°` : '', k = kind === 'clear' ? (night ? 'clear' : 'sunny') : /smoke/i.test(words) ? 'smoky' : /haze/i.test(words) ? 'hazy' : /mainly (sunny|clear)/i.test(words) ? (night ? 'mostly clear' : 'mostly sunny') : SAY[kind] || ''
@@ -57,7 +59,7 @@ export function readFeed(json, now = new Date()) {
   const p = json?.properties || {}, c = p.currentConditions || {}, en = v => (v && typeof v === 'object' ? v.en : v), num = v => (v === '' || v == null || !Number.isFinite(+v) ? NaN : +v)
   const at = Date.parse(en(c.timestamp) || ''), fresh = !(now - at > 4 * 36e5), words = fresh ? String(en(c.condition) || '') : ''
   const temp = fresh ? num(en(c.temperature?.value)) : NaN, rise = new Date(en(p.riseSet?.sunrise) || NaN), set = new Date(en(p.riseSet?.sunset) || NaN)
-  const ok = !isNaN(rise) && !isNaN(set) && set > rise && Math.abs(now - rise) < 1.5 * DAY
+  const ok = !isNaN(rise) && !isNaN(set) && set > rise && Math.abs(now - (+rise + +set) / 2) < DAY / 2 // only today's
   return { temp, words, kind: kindOf(words), ...(ok ? { rise, set } : {}) }
 }
 
