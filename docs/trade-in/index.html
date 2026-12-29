@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en-CA">
+<head><meta charset="utf-8">
+<title>Trading in your car | Garry Chauhan</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="What to do before an appraisal, what to skip, what changes the number, and what happens if you still owe money.">
+<meta name="theme-color" content="#005399">
+<link rel="icon" href="../favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="canonical" href="https://gcwyss-hub.github.io/garrychauhan/trade-in/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Garry Chauhan">
+<meta property="og:title" content="Trading in your car | Garry Chauhan">
+<meta property="og:description" content="What to do before an appraisal, what to skip, what changes the number, and what happens if you still owe money.">
+<meta property="og:url" content="https://gcwyss-hub.github.io/garrychauhan/trade-in/">
+<meta property="og:image" content="https://gcwyss-hub.github.io/garrychauhan/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Garry Chauhan pointing at the camera under a deep blue sky, with a black Jeep behind">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../assets/anton-latin-400-normal-BN8C3kLj.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../assets/instrument-serif-latin-400-normal-BP8xaIMw.woff2">
+<script>document.documentElement.className = 'js'</script>  <script type="module" crossorigin src="../assets/common-DM5BA5in.js"></script>
+  <script type="module" crossorigin src="../assets/page-Bn2uW5Ao.js"></script>
+  <link rel="stylesheet" crossorigin href="../assets/common-BUs34tiB.css">
+</head>
+<body class="sub" data-page="trade-in">
+<a class="skip" href="#main">Skip to the page</a>
+<header class="bar">
+  <a class="mark" href="../">Garry Chauhan</a>
+  <nav aria-label="Pages"><a href="../find/">Find your car</a><a href="../buying/">How buying works</a><a href="../first-car/">First car</a><a href="../trade-in/" aria-current="page">Trade-ins</a><a href="../work/">My work</a><a href="../play/">Play with the Jeep</a><a href="../questions/">Questions</a></nav>
+  <button type="button" class="link" data-menu aria-haspopup="dialog">Menu</button>
+</header><dialog class="menu" id="menu" aria-label="All pages">
+  <button type="button" class="link close" id="menuclose">Close</button>
+  <nav aria-label="All pages"><a href="../">Home</a><a href="../find/">Find your car</a><a href="../buying/">How buying works</a><a href="../first-car/">First car</a><a href="../trade-in/" aria-current="page">Trade-ins</a><a href="../work/">My work</a><a href="../play/">Play with the Jeep</a><a href="../questions/">Questions</a><a href="../#book">Book a visit</a></nav>
+</dialog>
+<main id="main">
+  <section class="ph jeep">
+    <img src="../img/rear.webp" width="1080" height="1920" alt="The back of a black 3D Jeep on a sunny lot" fetchpriority="high">
+    <h1>What's it worth?</h1>
+    <p class="lead">What to do before you trade it in, what to skip, and how the number is made.</p>
+  </section>
+
+  <section class="band game">
+    <h2>Do it or skip it?</h2>
+    <p class="lead">Your appraisal is tomorrow. What do you do tonight?</p>
+    <div class="quiz" id="quiz">
+      <p class="count" id="qcount"></p>
+      <p class="ask" id="qask" tabindex="-1"></p>
+      <div class="row" id="qbuttons"><button type="button" class="btn" data-a="1">Do it</button><button type="button" class="btn clear" data-a="0">Skip it</button></div>
+      <p class="answer" id="qanswer" aria-live="polite"></p>
+      <button type="button" class="btn" id="qnext" hidden>Next</button>
+    </div>
+  </section>
+
+  <section class="band steps trade-steps">
+    <h2 class="over">How the appraisal goes</h2>
+    <ol>
+      <li><h2>Send me photos</h2><p>Seven angles. The 3D Jeep shows you where to stand. <a href="../#photos">Start here.</a></p></li>
+      <li><h2>I send a rough idea</h2><p>It's only as good as the photos, so show me the bad parts too.</p></li>
+      <li><h2>We look at it together</h2><p>Outside, inside, tires, brakes, warning lights, a short drive, and its history.</p></li>
+      <li><h2>You get the number</h2><p>The appraisal is free. Ask me how we got there. You can take it, or go home and think.</p></li>
+    </ol>
+  </section>
+
+  <section class="band moves">
+    <h2>What moves the number</h2>
+    <div class="rows">
+      <div><h3>Kilometres</h3><p>Fewer is better, but how it was driven matters too.</p></div>
+      <div><h3>Condition</h3><p>Paint, seats, tires, glass, warning lights. Smells count.</p></div>
+      <div><h3>History</h3><p>Accidents, claims and how many owners. Tell me early, because it shows up in the report.</p></div>
+      <div><h3>Records and keys</h3><p>Service records and a second key show the car was looked after.</p></div>
+      <div><h3>The market</h3><p>What people want this month. A truck and a small car don't move the same way.</p></div>
+    </div>
+  </section>
+
+  <section class="band trade">
+    <div class="owe" id="owe">
+      <h2>Still paying for it?</h2>
+      <p>Move the two sliders and see what happens to your loan.</p>
+      <label for="worth"><span>Your car is worth</span><output id="worthout" for="worth"></output></label>
+      <input type="range" id="worth" min="0" max="80000" step="500" value="22000">
+      <label for="owed"><span>You still owe</span><output id="owedout" for="owed"></output></label>
+      <input type="range" id="owed" min="0" max="80000" step="500" value="27000">
+      <p class="result" id="oweresult" aria-live="polite"></p>
+      <p class="fine">Example numbers, to show how it works. Not an offer.</p>
+    </div>
+  </section>
+
+  <section class="band told">
+    <h2>One more thing: tax</h2>
+    <p class="lead">When you trade in at a dealer in BC, you usually pay sales tax only on the difference between the two cars.</p>
+    <p>If you sell your car yourself, you pay it on the full price of the next one. Put both ways on paper before you choose.</p>
+    <p class="row"><a class="btn" href="../#photos">Send photos of my car</a><a class="btn clear" href="../#book">Book an appraisal</a></p>
+  </section>
+  <section class="nextup" aria-label="More pages"><div class="tiles pair"><a class="tile" href="../buying/"><img loading="lazy" src="../img/tile-buying.webp" width="720" height="960" alt="" style="object-position:50% 12%"><span><b>How buying works</b><i>From your first message to the keys.</i></span></a><a class="tile" href="../questions/"><img loading="lazy" src="../img/tile-questions.webp" width="720" height="960" alt="" style="object-position:50% 9%"><span><b>Questions</b><i>Short answers, in plain words.</i></span></a></div></section>
+</main>
+<footer>
+  <p class="big"><a href="tel:+12368634207" data-tel>236-863-4207</a></p>
+  <p class="links"><a href="https://wa.me/12368634207" target="_blank" rel="noopener">WhatsApp</a><a href="https://www.instagram.com/garrychauhann/" target="_blank" rel="noopener">Instagram</a><a href="../#book">Book a visit</a></p>
+  <p class="fine">This is my personal site, not the official <span data-dealer>Marine Chrysler</span> website.</p>
+  <p class="fine">3D Jeep: <a href="https://sketchfab.com/3d-models/jeep-compass-2022-lowpoly-e4087350c4d84d8391de09b405c96488" target="_blank" rel="noopener">"Jeep Compass 2022 Lowpoly" by Davidson</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, changed by me. <a href="../licenses.txt">All credits and licences</a>.</p>
+</footer>
+<nav class="dock up" id="dock" aria-label="Contact Garry">
+  <button type="button" data-menu aria-haspopup="dialog">Menu</button>
+  <a href="tel:+12368634207" data-tel-href>Call</a>
+  <a href="https://wa.me/12368634207" target="_blank" rel="noopener">WhatsApp</a>
+  <a class="on" href="../#book">Book</a>
+</nav>
+<noscript><p class="nojs">Call or text me at 236-863-4207. The tools on this page need JavaScript.</p></noscript>
+</body>
+</html>

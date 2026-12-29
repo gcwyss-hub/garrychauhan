@@ -32,9 +32,10 @@
 <h1 class="name" id="name"><span>Garry</span> <span>Chauhan</span></h1>
 <canvas id="scene" aria-hidden="true"></canvas>
 
+<!--#menu-->
 <header class="top">
-  <nav aria-label="Page">
-    <a href="#about">About</a><a href="#work">What I do</a><a href="#ask">Ask me</a><a href="#trade">Trade-in</a><a href="#photos">Send photos</a><a href="#book">Book</a>
+  <nav aria-label="Pages">
+    <a href="find/">Find your car</a><a href="buying/">How buying works</a><a href="first-car/">First car</a><a href="trade-in/">Trade-ins</a><a href="work/">My work</a><a href="play/">Play with the Jeep</a><a href="questions/">Questions</a>
   </nav>
 </header>
 
@@ -104,7 +105,12 @@
       <h3>Tech</h3>
       <p>3D, automation, AI tools. If something takes too long by hand, I want to build a faster way.</p>
     </div>
-    <p class="cta"><a class="btn" id="techlink" href="https://wa.me/12368634207" target="_blank" rel="noopener">Need a website or an edit?</a></p>
+    <p class="cta row"><a class="btn" id="techlink" href="https://wa.me/12368634207" target="_blank" rel="noopener">Need a website or an edit?</a><a class="btn clear" href="work/">See more of my work</a></p>
+  </section>
+
+  <section class="explore" id="explore">
+    <h2>Look around</h2>
+    <!--#tiles-->
   </section>
 
   <section class="band ask" id="ask">
@@ -126,6 +132,7 @@
     <div class="answers">
       <h3>Quick answers</h3>
       <div id="faq"></div>
+      <p class="links"><a href="questions/">Read all the questions</a></p>
     </div>
   </section>
 
@@ -149,7 +156,7 @@
       <p class="result" id="oweresult" aria-live="polite"></p>
       <p class="fine">Example numbers, to show how it works. Not an offer.</p>
     </div>
-    <p class="cta"><a class="btn dark" href="#photos">Send photos of my car</a></p>
+    <p class="cta row"><a class="btn dark" href="#photos">Send photos of my car</a><a class="link" href="trade-in/">More about trade-ins</a></p>
   </section>
 
   <section class="photos" id="photos" aria-labelledby="photosh">
@@ -229,6 +236,7 @@
 </footer>
 
 <nav class="dock" id="dock" aria-label="Contact Garry">
+  <button type="button" data-menu aria-haspopup="dialog">Menu</button>
   <a href="tel:+12368634207" data-tel-href>Call</a>
   <a href="https://wa.me/12368634207" target="_blank" rel="noopener">WhatsApp</a>
   <a class="on" href="#book">Book</a>

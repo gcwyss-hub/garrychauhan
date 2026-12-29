@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en-CA">
+<head><meta charset="utf-8">
+<title>Play with the Jeep | Garry Chauhan</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Spin a 3D Jeep, change the paint, turn the sun down and look inside. I like 3D, so I made this.">
+<meta name="theme-color" content="#005399">
+<link rel="icon" href="../favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="canonical" href="https://gcwyss-hub.github.io/garrychauhan/play/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Garry Chauhan">
+<meta property="og:title" content="Play with the Jeep | Garry Chauhan">
+<meta property="og:description" content="Spin a 3D Jeep, change the paint, turn the sun down and look inside. I like 3D, so I made this.">
+<meta property="og:url" content="https://gcwyss-hub.github.io/garrychauhan/play/">
+<meta property="og:image" content="https://gcwyss-hub.github.io/garrychauhan/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Garry Chauhan pointing at the camera under a deep blue sky, with a black Jeep behind">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../assets/anton-latin-400-normal-BN8C3kLj.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../assets/instrument-serif-latin-400-normal-BP8xaIMw.woff2">
+<script>document.documentElement.className = 'js'</script>  <script type="module" crossorigin src="../assets/common-DM5BA5in.js"></script>
+  <script type="module" crossorigin src="../assets/page-Bn2uW5Ao.js"></script>
+  <link rel="stylesheet" crossorigin href="../assets/common-BUs34tiB.css">
+</head>
+<body class="sub playpage" data-page="play">
+<div class="sky" aria-hidden="true"><i class="dusk"></i><i class="night"></i></div>
+<canvas id="scene" aria-hidden="true"></canvas>
+<a class="skip" href="#main">Skip to the page</a>
+<header class="bar">
+  <a class="mark" href="../">Garry Chauhan</a>
+  <nav aria-label="Pages"><a href="../find/">Find your car</a><a href="../buying/">How buying works</a><a href="../first-car/">First car</a><a href="../trade-in/">Trade-ins</a><a href="../work/">My work</a><a href="../play/" aria-current="page">Play with the Jeep</a><a href="../questions/">Questions</a></nav>
+  <button type="button" class="link" data-menu aria-haspopup="dialog">Menu</button>
+</header><dialog class="menu" id="menu" aria-label="All pages">
+  <button type="button" class="link close" id="menuclose">Close</button>
+  <nav aria-label="All pages"><a href="../">Home</a><a href="../find/">Find your car</a><a href="../buying/">How buying works</a><a href="../first-car/">First car</a><a href="../trade-in/">Trade-ins</a><a href="../work/">My work</a><a href="../play/" aria-current="page">Play with the Jeep</a><a href="../questions/">Questions</a><a href="../#book">Book a visit</a></nav>
+</dialog>
+<main id="main">
+  <section class="toy" id="toy" aria-label="3D Jeep">
+    <h1>Go on, spin it</h1>
+    <p class="lead" id="toyhint">Drag the Jeep around.</p>
+    <div class="controls" id="controls" hidden>
+      <div class="paints" id="paints" role="group" aria-label="Paint"></div>
+      <label class="sun" for="sun"><span>Day</span><input type="range" id="sun" min="0" max="100" value="0" aria-label="Time of day, from day to night"><span>Night</span></label>
+      <div class="row"><button type="button" class="btn" id="inside">Look inside</button><button type="button" class="btn clear" id="snap">Save a picture</button></div>
+      <p class="status" id="toystatus" role="status"></p>
+    </div>
+  </section>
+  <section class="band told">
+    <h2>Why is this here?</h2>
+    <p class="lead">Because I like 3D, and a car is more fun when you can turn it around.</p>
+    <p>It's a model, not a car for sale. If you want to see a real one, come by. If you want something like this for your own site, tell me.</p>
+    <p class="row"><a class="btn" href="../#book">See a real one</a><a class="btn clear" href="../work/">See my work</a></p>
+  </section>
+  <section class="nextup" aria-label="More pages"><div class="tiles pair"><a class="tile" href="../work/"><img loading="lazy" src="../img/tile-work.webp" width="720" height="960" alt="" style="object-position:50% 42%"><span><b>My work</b><i>Edits, websites and random things.</i></span></a><a class="tile" href="../find/"><img loading="lazy" src="../img/tile-find.webp" width="720" height="960" alt="" style="object-position:50% 42%"><span><b>Find your car</b><i>Fill in one sentence. I take it from there.</i></span></a></div></section>
+</main>
+<footer>
+  <p class="big"><a href="tel:+12368634207" data-tel>236-863-4207</a></p>
+  <p class="links"><a href="https://wa.me/12368634207" target="_blank" rel="noopener">WhatsApp</a><a href="https://www.instagram.com/garrychauhann/" target="_blank" rel="noopener">Instagram</a><a href="../#book">Book a visit</a></p>
+  <p class="fine">This is my personal site, not the official <span data-dealer>Marine Chrysler</span> website.</p>
+  <p class="fine">3D Jeep: <a href="https://sketchfab.com/3d-models/jeep-compass-2022-lowpoly-e4087350c4d84d8391de09b405c96488" target="_blank" rel="noopener">"Jeep Compass 2022 Lowpoly" by Davidson</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, changed by me. <a href="../licenses.txt">All credits and licences</a>.</p>
+</footer>
+<nav class="dock up" id="dock" aria-label="Contact Garry">
+  <button type="button" data-menu aria-haspopup="dialog">Menu</button>
+  <a href="tel:+12368634207" data-tel-href>Call</a>
+  <a href="https://wa.me/12368634207" target="_blank" rel="noopener">WhatsApp</a>
+  <a class="on" href="../#book">Book</a>
+</nav>
+<noscript><p class="nojs">Call or text me at 236-863-4207. The tools on this page need JavaScript.</p></noscript>
+</body>
+</html>

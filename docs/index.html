@@ -23,8 +23,9 @@
 <link rel="preload" as="font" type="font/woff2" crossorigin href="./assets/instrument-serif-latin-400-normal-BP8xaIMw.woff2">
 <link rel="preload" as="image" href="./img/garry.webp" type="image/webp" fetchpriority="high">
 <script>document.documentElement.className = 'js'</script>
-  <script type="module" crossorigin src="./assets/index-mr1HRx26.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-D25ilYps.css">
+  <script type="module" crossorigin src="./assets/index-B3kSfZW7.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/common-DM5BA5in.js">
+  <link rel="stylesheet" crossorigin href="./assets/common-BUs34tiB.css">
 </head>
 <body>
 <a class="skip" href="#about">Skip to the page</a>
@@ -34,9 +35,13 @@
 <h1 class="name" id="name"><span>Garry</span> <span>Chauhan</span></h1>
 <canvas id="scene" aria-hidden="true"></canvas>
 
+<dialog class="menu" id="menu" aria-label="All pages">
+  <button type="button" class="link close" id="menuclose">Close</button>
+  <nav aria-label="All pages"><a href="./" aria-current="page">Home</a><a href="find/">Find your car</a><a href="buying/">How buying works</a><a href="first-car/">First car</a><a href="trade-in/">Trade-ins</a><a href="work/">My work</a><a href="play/">Play with the Jeep</a><a href="questions/">Questions</a><a href="#book">Book a visit</a></nav>
+</dialog>
 <header class="top">
-  <nav aria-label="Page">
-    <a href="#about">About</a><a href="#work">What I do</a><a href="#ask">Ask me</a><a href="#trade">Trade-in</a><a href="#photos">Send photos</a><a href="#book">Book</a>
+  <nav aria-label="Pages">
+    <a href="find/">Find your car</a><a href="buying/">How buying works</a><a href="first-car/">First car</a><a href="trade-in/">Trade-ins</a><a href="work/">My work</a><a href="play/">Play with the Jeep</a><a href="questions/">Questions</a>
   </nav>
 </header>
 
@@ -106,7 +111,12 @@
       <h3>Tech</h3>
       <p>3D, automation, AI tools. If something takes too long by hand, I want to build a faster way.</p>
     </div>
-    <p class="cta"><a class="btn" id="techlink" href="https://wa.me/12368634207" target="_blank" rel="noopener">Need a website or an edit?</a></p>
+    <p class="cta row"><a class="btn" id="techlink" href="https://wa.me/12368634207" target="_blank" rel="noopener">Need a website or an edit?</a><a class="btn clear" href="work/">See more of my work</a></p>
+  </section>
+
+  <section class="explore" id="explore">
+    <h2>Look around</h2>
+    <div class="tiles"><a class="tile" href="find/"><img loading="lazy" src="./img/tile-find.webp" width="720" height="960" alt="" style="object-position:50% 42%"><span><b>Find your car</b><i>Fill in one sentence. I take it from there.</i></span></a><a class="tile" href="buying/"><img loading="lazy" src="./img/tile-buying.webp" width="720" height="960" alt="" style="object-position:50% 12%"><span><b>How buying works</b><i>From your first message to the keys.</i></span></a><a class="tile" href="first-car/"><img loading="lazy" src="./img/tile-first.webp" width="720" height="960" alt="" style="object-position:50% 9%"><span><b>First car?</b><i>Or new in Canada. Start here.</i></span></a><a class="tile" href="trade-in/"><img loading="lazy" src="./img/tile-trade.webp" width="720" height="960" alt="" style="object-position:50% 38%"><span><b>Trading it in</b><i>What to do first, and what to skip.</i></span></a><a class="tile" href="work/"><img loading="lazy" src="./img/tile-work.webp" width="720" height="960" alt="" style="object-position:50% 42%"><span><b>My work</b><i>Edits, websites and random things.</i></span></a><a class="tile" href="play/"><img loading="lazy" src="./img/tile-play.webp" width="720" height="960" alt="" style="object-position:50% 44%"><span><b>Play with it</b><i>Spin it, paint it, turn the sun down.</i></span></a><a class="tile" href="questions/"><img loading="lazy" src="./img/tile-questions.webp" width="720" height="960" alt="" style="object-position:50% 9%"><span><b>Questions</b><i>Short answers, in plain words.</i></span></a><a class="tile" href="#book"><img loading="lazy" src="./img/tile-book.webp" width="720" height="960" alt=""><span><b>Come see me</b><i>Pick a day and a time.</i></span></a></div>
   </section>
 
   <section class="band ask" id="ask">
@@ -128,6 +138,7 @@
     <div class="answers">
       <h3>Quick answers</h3>
       <div id="faq"></div>
+      <p class="links"><a href="questions/">Read all the questions</a></p>
     </div>
   </section>
 
@@ -151,7 +162,7 @@
       <p class="result" id="oweresult" aria-live="polite"></p>
       <p class="fine">Example numbers, to show how it works. Not an offer.</p>
     </div>
-    <p class="cta"><a class="btn dark" href="#photos">Send photos of my car</a></p>
+    <p class="cta row"><a class="btn dark" href="#photos">Send photos of my car</a><a class="link" href="trade-in/">More about trade-ins</a></p>
   </section>
 
   <section class="photos" id="photos" aria-labelledby="photosh">
@@ -231,6 +242,7 @@
 </footer>
 
 <nav class="dock" id="dock" aria-label="Contact Garry">
+  <button type="button" data-menu aria-haspopup="dialog">Menu</button>
   <a href="tel:+12368634207" data-tel-href>Call</a>
   <a href="https://wa.me/12368634207" target="_blank" rel="noopener">WhatsApp</a>
   <a class="on" href="#book">Book</a>

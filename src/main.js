@@ -1,24 +1,16 @@
-import '@fontsource/instrument-serif/latin-400.css'
-import '@fontsource-variable/instrument-sans/wght.css'
-import './style.css'
 import { config } from './config.js'
 import { setupForms } from './forms.js'
+import { $, $$, root, still, common, oweSliders } from './common.js'
 
-const $ = s => document.querySelector(s)
-const $$ = s => [...document.querySelectorAll(s)]
-const root = document.documentElement
-const still = matchMedia('(prefers-reduced-motion: reduce)')
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
 const smooth = (a, b, v) => { const x = clamp((v - a) / (b - a)); return x * x * (3 - 2 * x) }
 
 // Garry's details come from one place: src/config.js
-$$('[data-dealer]').forEach(e => { e.textContent = config.dealer.name })
 $('[data-dealerfull]').textContent = config.dealer.fullName
 $('[data-street]').textContent = config.dealer.street
 $('[data-city]').textContent = config.dealer.city
 $('#maps').href = config.dealer.maps
-$$('[data-tel]').forEach(e => { e.textContent = config.phone; e.href = `tel:${config.phoneE164}` })
-$$('[data-tel-href]').forEach(e => { e.href = `tel:${config.phoneE164}` })
+common()
 
 /* ---------- 3D scene and scrolling ---------- */
 const herowrap = $('.herowrap'), about = $('#about'), drive = $('#work'), photos = $('#photos'), look = $('#look'), book = $('#book'), askform = $('.askform')
@@ -128,38 +120,5 @@ heroFrame(); if (!me.complete) { me.style.opacity = 0; const show = () => { me.s
 update()
 if (document.readyState === 'complete') start3d(); else addEventListener('load', start3d, { once: true })
 
-/* ---------- clips from his reels: load and play only while visible ---------- */
-const reels = new IntersectionObserver(list => {
-  for (const { target: v, isIntersecting } of list) {
-    if (isIntersecting) {
-      if (!v.src) v.src = v.dataset.src
-      if (!still.matches) v.play().catch(() => {})
-    } else v.pause()
-  }
-}, { threshold: .35 })
-const posters = new IntersectionObserver(l => { for (const { target: v, isIntersecting } of l) if (isIntersecting) { v.poster = v.dataset.poster; posters.unobserve(v) } }, { rootMargin: '1500px' })
-$$('.reels video').forEach(v => {
-  posters.observe(v)
-  reels.observe(v)
-  if (still.matches) v.controls = true
-})
-
-/* ---------- owe and worth ---------- */
-const worth = $('#worth'), owed = $('#owed'), money = n => '$' + n.toLocaleString('en-CA')
-function balance() {
-  const w = +worth.value, o = +owed.value, gap = w - o
-  $('#worthout').textContent = money(w); $('#owedout').textContent = money(o)
-  for (const i of [worth, owed]) i.style.setProperty('--v', `${i.value / i.max * 100}%`)
-  $('#oweresult').textContent = !o ? `Nothing owing. The full ${money(w)} goes toward your next car.`
-    : gap > 0 ? `The loan gets paid off and ${money(gap)} is left to put toward your next car.`
-    : gap < 0 ? `You'd still owe ${money(-gap)}. It doesn't disappear. You pay it, or it gets added to the next loan.`
-    : 'It comes out even. The loan is paid off and you start fresh.'
-}
-worth.addEventListener('input', balance); owed.addEventListener('input', balance); balance()
-
-// The contact bar steps aside while someone types.
-const field = e => e.target.matches?.('textarea,input:not([type=range]):not([type=file])')
-document.addEventListener('focusin', e => { if (field(e)) root.classList.add('typing') })
-document.addEventListener('focusout', () => root.classList.remove('typing'))
-
+oweSliders()
 setupForms({ onAngle: a => { angle = a; ask() } })

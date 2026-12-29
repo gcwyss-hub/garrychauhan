@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en-CA">
+<head><!--#head {"title":"Play with the Jeep | Garry Chauhan","desc":"Spin a 3D Jeep, change the paint, turn the sun down and look inside. I like 3D, so I made this.","path":"play/"}--></head>
+<body class="sub playpage" data-page="play">
+<div class="sky" aria-hidden="true"><i class="dusk"></i><i class="night"></i></div>
+<canvas id="scene" aria-hidden="true"></canvas>
+<!--#top-->
+<main id="main">
+  <section class="toy" id="toy" aria-label="3D Jeep">
+    <h1>Go on, spin it</h1>
+    <p class="lead" id="toyhint">Drag the Jeep around.</p>
+    <div class="controls" id="controls" hidden>
+      <div class="paints" id="paints" role="group" aria-label="Paint"></div>
+      <label class="sun" for="sun"><span>Day</span><input type="range" id="sun" min="0" max="100" value="0" aria-label="Time of day, from day to night"><span>Night</span></label>
+      <div class="row"><button type="button" class="btn" id="inside">Look inside</button><button type="button" class="btn clear" id="snap">Save a picture</button></div>
+      <p class="status" id="toystatus" role="status"></p>
+    </div>
+  </section>
+  <section class="band told">
+    <h2>Why is this here?</h2>
+    <p class="lead">Because I like 3D, and a car is more fun when you can turn it around.</p>
+    <p>It's a model, not a car for sale. If you want to see a real one, come by. If you want something like this for your own site, tell me.</p>
+    <p class="row"><a class="btn" href="{{r}}#book">See a real one</a><a class="btn clear" href="{{r}}work/">See my work</a></p>
+  </section>
+  <!--#next work,find-->
+</main>
+<!--#foot-->
+<script type="module" src="/src/page.js"></script>
+</body>
+</html>

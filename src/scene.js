@@ -136,7 +136,7 @@ export async function createScene(canvas, opts = {}) {
   const look = { // material number: [colour, roughness, metalness]
     1: [0x101114, 0.5, 0], 2: [0x0c0c0d, 0.6, 0], 4: [0x85878a, 0.4, 1], 5: [0xc9ccd0, 0.16, 1], 6: [0xd8dde2, 0.02, 1], 7: [0x0b0b0c, 0.34, 0], 12: [0x2a2a2c, 0.62, 0], 14: [0x1c1c1e, 0.6, 0], 18: [0x040405, 0.12, 0], 19: [0x2e2e2f, 0.86, 0], 10: [0x232326, 0.62, 0],
   }
-  let aoAt = 0
+  let aoAt = 0, paintM = null, paintTo = null; const BLACK = new THREE.Color(0.0042, 0.0046, 0.0058)
   for (const p of J.parts) {
     const m = J.mats[p.m], g = keep(new THREE.BufferGeometry())
     g.setAttribute('position', new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(new Int16Array(bin, p.p, p.n * 4), 4), 3, 0, true))
@@ -151,7 +151,7 @@ export async function createScene(canvas, opts = {}) {
     if (p.u >= 0) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(bin, p.u, p.n * 2), 2))
     g.setIndex(new THREE.BufferAttribute(I, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 0.6)
     let mat
-    if (p.m === 8) mat = patch(new THREE.MeshPhysicalMaterial({ color: new THREE.Color(0.0042, 0.0046, 0.0058), roughness: 0.5, metalness: 0, specularIntensity: 0.22, clearcoat: 1, clearcoatRoughness: 0.03, side: 2 }))
+    if (p.m === 8) mat = paintM = patch(new THREE.MeshPhysicalMaterial({ color: new THREE.Color(0.0042, 0.0046, 0.0058), roughness: 0.5, metalness: 0, specularIntensity: 0.22, clearcoat: 1, clearcoatRoughness: 0.03, side: 2 }))
     else if (m.b) mat = patch(new THREE.MeshStandardMaterial({ color: p.m === 15 ? 0x000000 : 0x06090a, roughness: 0.02, metalness: 0, transparent: true, premultipliedAlpha: true, depthWrite: false, opacity: p.m === 15 ? 0.02 : 0.3, envMapIntensity: p.m === 15 ? 0.45 : 1, side: 2 }), { glass: 1 })
     else { const l = look[p.m]; mat = patch(new THREE.MeshStandardMaterial({ color: m.t != null ? 0xffffff : l ? l[0] : new THREE.Color(m.c[0], m.c[1], m.c[2]), map: m.t != null ? maps[+m.t] : null, roughness: l ? l[1] : p.m === 0 ? 0.35 : 0.6, metalness: l ? l[2] : 0, side: 2 }), { atlas: p.m === 0 }) }
     if (p.m === 11) mat.color.setScalar(3.2); if (p.m === 9 || p.m === 13) mat.color.setScalar(1.7)
@@ -323,7 +323,7 @@ ${GLSL_LOT}
   const words = len => [[WORD.x0, 0, -WORD.w / 2], [WORD.x0, 0, WORD.w / 2], [WORD.x0 + len, 0, -WORD.w / 2], [WORD.x0 + len, 0, WORD.w / 2]]
   let W = 1, H = 1, dpr = 1
   const v3 = new THREE.Vector3(), M4 = new THREE.Matrix4(), UP = new THREE.Vector3(0, 1, 0)
-  const S = { shot: 'hero', t: 0, frame: null, horizonY: null, personPx: null, personX: null, angle: 'front', pointer: { x: 0, y: 0 } }
+  const S = { shot: 'hero', t: 0, frame: null, horizonY: null, personPx: null, personX: null, angle: 'front', pointer: { x: 0, y: 0 }, az: 38, el: 6, paint: null }
   const around = (az, r, h) => [r * cos(az * RAD), h, -r * sin(az * RAD)] // az from the nose towards the driver's side
   const frameOf = () => { const f = S.frame || {}; const w = clamp(num(f.w, W * 0.92), 40, 9999), h = clamp(num(f.h, H * 0.7), 40, 9999); return { x: num(f.x, (W - w) / 2), y: num(f.y, (H - h) / 2), w, h } }
   // focal length and picture centre that put the points neatly inside the frame
@@ -347,6 +347,9 @@ ${GLSL_LOT}
     const gp = [0, 1, 2].map(i => -(F[i] * Zc + R[i] * side) + F[i] * D + R[i] * (gx - cx) / f * D); garry.position.set(gp[0], 0.875, gp[2]); garry.rotation.y = atan2(-F[0], -F[2])
     return { pos, tgt: [pos[0] + F[0], pos[1], pos[2] + F[2]], f, cx, cy: hy, near: 0.2 }
   }
+  // free: the visitor turns the car. Zooms a little less than a tight fit would, so it doesn't pump while it spins.
+  const RING = []; for (let i = 0; i < 12; i++) for (const y of [0, 1.62]) RING.push([2.25 * cos(i * PI / 6), y, 2.25 * sin(i * PI / 6)])
+  function freeCam(az, el) { const r = 6.7, c = cos(el * RAD), pos = around(az, r * c, 0.8 + r * sin(el * RAD)), tgt = [0, 0.8, 0], a = fit(pos, tgt, CAR), b = fit(pos, tgt, RING), f = min(a.f, b.f * 1.18), k = f / a.f, fr = frameOf(), mx = fr.x + fr.w / 2, my = fr.y + fr.h / 2; return { pos, tgt, f, cx: mx + (a.cx - mx) * k, cy: my + (a.cy - my) * k, near: 0.2 } }
   // drive: [t, azimuth, distance, height, look x, look y]
   const PATH = [[0, 78, 6.4, 0.95, 0, 0.8], [0.18, 52, 5.9, 0.66, 0.1, 0.78], [0.36, 27, 5.7, 0.55, 0.2, 0.75], [0.5, 9, 6.0, 0.62, 0.3, 0.75], [0.6, 0, 6.8, 0.95, 0.5, 0.7], [0.72, -5, 8.8, 2.9, 1.5, 0.4], [0.86, -1, 10.6, 5.2, 2.7, 0], [1, 1.5, 11.0, 5.9, 3.0, 0]]
   const spline = t => { let i = 0; while (i < PATH.length - 2 && t > PATH[i + 1][0]) i++; const a = PATH[max(0, i - 1)], b = PATH[i], c = PATH[i + 1], d = PATH[min(PATH.length - 1, i + 2)], h = c[0] - b[0], u = clamp((t - b[0]) / h); return b.map((_, k) => { const m0 = i ? (c[k] - a[k]) / (c[0] - a[0]) * h : 0, m1 = i < PATH.length - 2 ? (d[k] - b[k]) / (d[0] - b[0]) * h : 0, u2 = u * u, u3 = u2 * u; return (2 * u3 - 3 * u2 + 1) * b[k] + (u3 - 2 * u2 + u) * m0 + (-2 * u3 + 3 * u2) * c[k] + (u3 - u2) * m1 }) }
@@ -376,7 +379,7 @@ ${GLSL_LOT}
   const straight = (a, b, k) => ({ pos: a.pos.map((v, i) => lerp(v, b.pos[i], k)), tgt: a.tgt.map((v, i) => lerp(v, b.tgt[i], k)), f: exp(lerp(Math.log(a.f), Math.log(b.f), k)), cx: lerp(a.cx, b.cx, k), cy: lerp(a.cy, b.cy, k), near: min(a.near || 0.08, b.near || 0.08) })
 
   // ---------- running ----------
-  let on = false, raf = 0, dirty = true, last = 0, tShow = 0, glide = null, cut = true, dead = false; const pShow = { x: 0, y: 0 }
+  let on = false, raf = 0, dirty = true, last = 0, tShow = 0, azShow = 38, elShow = 6, glide = null, cut = true, dead = false; const pShow = { x: 0, y: 0 }
   const api = { lost: false, frames: 0, ms: 0, renderer, camera }
   function poseShadow(day) {
     // the shadow picture only covers what matters, and is only redrawn when the sun or he moves
@@ -389,7 +392,9 @@ ${GLSL_LOT}
     const ease = (a, b, k) => { if (reducedMotion || cut) return b; const v = a + (b - a) * (1 - exp(-dt * k)); if (abs(v - b) < 0.0004) return b; more = true; return v }
     tShow = ease(tShow, S.t, 14); pShow.x = ease(pShow.x, reducedMotion ? 0 : S.pointer.x, 5); pShow.y = ease(pShow.y, reducedMotion ? 0 : S.pointer.y, 5)
     let cam
+    if (paintTo) { const c = paintM.color, k = reducedMotion ? 1 : 1 - exp(-dt * 7); c.lerp(paintTo, k); if (abs(c.r - paintTo.r) + abs(c.g - paintTo.g) + abs(c.b - paintTo.b) < 0.002) { c.copy(paintTo); paintTo = null } else more = true }
     if (S.shot === 'drive') { apply(tShow); cam = driveCam(tShow) }
+    else if (S.shot === 'free') { azShow = ease(azShow, S.az, 9); elShow = ease(elShow, S.el, 9); apply(tShow); U.uWordLen.value = 4.4; cam = freeCam(azShow, elShow) }
     else {
       apply(0)
       if (S.shot === 'angle') {
@@ -418,8 +423,8 @@ ${GLSL_LOT}
   function resize() { if (dead) return; W = max(1, canvas.clientWidth || innerWidth); H = max(1, canvas.clientHeight || innerHeight); dpr = max(0.8, min(devicePixelRatio || 1, weak ? 1.5 : 2) * eased); renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); shadowFor = ''; if (on) { last = performance.now() - 16; dirty = false; if (draw(performance.now())) kick() } else dirty = true }
   function set(o) {
     if (!o || typeof o !== 'object' || dead) return
-    if (['hero', 'drive', 'angle'].includes(o.shot) && o.shot !== S.shot) { S.shot = o.shot; cut = true }
-    if ('t' in o) S.t = clamp(num(+o.t, S.t)); if (o.frame && typeof o.frame === 'object') S.frame = o.frame; else if (o.frame === null) S.frame = null
+    if (['hero', 'drive', 'angle', 'free'].includes(o.shot) && o.shot !== S.shot) { S.shot = o.shot; cut = true }
+    if ('t' in o) S.t = clamp(num(+o.t, S.t)); if ('az' in o) S.az = num(+o.az, S.az); if ('el' in o) S.el = clamp(num(+o.el, S.el), 0, 38); if (o.paint) paintTo = o.paint === 'black' ? BLACK.clone() : new THREE.Color(o.paint); if (o.frame && typeof o.frame === 'object') S.frame = o.frame; else if (o.frame === null) S.frame = null
     for (const k of ['horizonY', 'personPx', 'personX']) if (k in o) S[k] = num(o[k], S[k]); if (Object.hasOwn(SHOTS, o.angle)) S.angle = o.angle
     if (o.pointer && typeof o.pointer === 'object') S.pointer = { x: clamp(num(o.pointer.x, 0), -1, 1), y: clamp(num(o.pointer.y, 0), -1, 1) }
     kick()
@@ -429,6 +434,8 @@ ${GLSL_LOT}
   canvas.addEventListener('webglcontextlost', onLost); canvas.addEventListener('webglcontextrestored', onBack)
   Object.assign(api, {
     set, resize, start() { if (on || dead) return; on = true; last = performance.now() - 16; kick() }, stop() { on = false; cancelAnimationFrame(raf); raf = 0 },
+    // the picture with every change finished, sky left see-through
+    snap(paintInto) { if (dead || api.lost) return false; if (paintTo) { paintM.color.copy(paintTo); paintTo = null } cut = true; draw(performance.now()); paintInto(canvas); return true },
     dispose() { if (dead) return; api.stop(); dead = true; canvas.removeEventListener('webglcontextlost', onLost); canvas.removeEventListener('webglcontextrestored', onBack); garbage.forEach(g => g.dispose && g.dispose()); envs.forEach(e => e.dispose()); sun.shadow.map && sun.shadow.map.dispose(); renderer.dispose() },
     look: { U, sun, scene, SHOTS, PATH, redraw: () => { shadowFor = ''; cut = true; kick() } },
   })

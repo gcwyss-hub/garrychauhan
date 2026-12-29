@@ -88,6 +88,14 @@ export function appraisalText({ name, car, km, notes, photoCount = 0, photosAtta
   ])
 }
 
+export function findText({ name, need, note } = {}) {
+  return join([hello(name), text(need) || "I'm looking for a car.", sentence(upperFirst(text(note))), 'Can you help me find one?'])
+}
+
+export function situationText({ name, situation, note } = {}) {
+  return join([hello(name), "I'm thinking about buying a car.", text(situation), sentence(upperFirst(text(note))), 'What should I do first?'])
+}
+
 export function techText({ name, note } = {}) {
   const n = text(note)
   return join([

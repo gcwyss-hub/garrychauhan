@@ -4,22 +4,8 @@ import { bookingText, questionText, appraisalText, techText, whatsappLink, smsLi
 import { prepPhoto, toFile } from './lib/photos.js'
 import { canShareFiles, shareFiles, sendToInbox } from './lib/send.js'
 
-const $ = s => document.querySelector(s)
-const $$ = s => [...document.querySelectorAll(s)]
-const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n }
-const say = (id, text, bad = false) => { const n = $(id); n.textContent = text; n.classList.toggle('bad', bad) }
-
-// Leaves the page for WhatsApp or the texting app with the message typed in. Nothing is sent until the visitor presses send there.
-function open(via, text) {
-  const url = via === 'sms' ? smsLink(config.phoneE164, text) : whatsappLink(config.whatsapp, text)
-  if (via === 'sms') { location.href = url; return true }
-  const w = window.open(url, '_blank')
-  if (w) w.opener = null; else location.href = url
-  return true
-}
-const after = via => via === 'sms'
-  ? `Your texting app should be open with the message typed in. Press send there. If nothing opened, text me at ${config.phone}.`
-  : `WhatsApp should be open with the message typed in. Press send there. If nothing opened, text me at ${config.phone}.`
+import { FAQ } from './lib/faq.js'
+import { $, $$, el, say, openChat as open, after } from './common.js'
 
 const QUESTIONS = [
   ['Bad credit', 'My credit is not great. Can I still get a car?'],
@@ -28,16 +14,6 @@ const QUESTIONS = [
   ['New or used?', 'I am not sure if I should go new or used. Can you help me decide?'],
   ['Damaged trade-in', 'My car has some damage. Can I still trade it in?'],
 ]
-const FAQ = [
-  ['Can I get a car with bad credit?', "Sometimes, yes. It depends on your income, your credit and the car. Nobody can promise it before a lender looks at your file. Tell me your situation and I'll tell you what to bring."],
-  ['Can I finance on a work permit?', 'Some lenders do work with open work permits. The car still has to fit your budget. Message me before you come in, so we know what you need.'],
-  ['I owe more than my car is worth. What now?', "That gap is called negative equity. It doesn't disappear when you trade the car in. You pay it, or it gets added to your new loan. A rebate on a new car can sometimes help with that."],
-  ['What should I check on a used car?', 'Start with the tires. Uneven wear can mean an alignment problem. Look at the brake rotors for rust and grooves, and feel for shaking when you brake. Start the engine cold and listen for ticking. Then get an inspection and read the Carfax.'],
-  ['Should I co-sign for someone?', 'Only if you could carry that loan yourself. One missed payment can hurt both of your credit scores.'],
-  ['What is GAP?', "If your car is written off, insurance pays what the car was worth, not what you owe. The rest of the loan is still yours. GAP is there for that difference. Some plans cover the full loan and some only go up to the purchase price, so ask which one you're getting."],
-  ['What do I bring when I visit?', "Your driver's licence if you want a test drive. If you're trading in, bring the car, both keys and your service records."],
-]
-
 export function setupForms({ onAngle }) {
   // One name for every form, kept only while the page is open.
   const names = $$('[data-name]')
@@ -47,7 +23,7 @@ export function setupForms({ onAngle }) {
   $('#techlink').href = whatsappLink(config.whatsapp, techText({}))
 
   /* ask */
-  $('#faq').append(...FAQ.map(([q, a]) => el('details', {}, el('summary', { textContent: q }), el('p', { textContent: a }))))
+  $('#faq').append(...FAQ.filter(f => f.home).map(({ q, a }) => el('details', {}, el('summary', { textContent: q }), el('p', { textContent: a }))))
   const box = $('#question')
   $('#askchips').append(...QUESTIONS.map(([label, text]) => el('button', { type: 'button', textContent: label, onclick() { const t = box.value.trim(); box.value = !t || QUESTIONS.some(q => q[1] === t) ? text : `${t}\n${text}`; box.focus(); say('#askstatus', '') } })))
   $('#askform').addEventListener('submit', e => {

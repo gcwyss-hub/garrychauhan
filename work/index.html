@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en-CA">
+<head><!--#head {"title":"My work | Garry Chauhan","desc":"I'm a creative and I do random things: video edits, websites and 3D. Watch some, then tell me what you need.","path":"work/"}--></head>
+<body class="sub dark" data-page="work">
+<!--#top-->
+<main id="main">
+  <section class="band worktop">
+    <h1>I do random things</h1>
+    <p class="lead">Video edits, websites, 3D. These are pieces of my own reels.</p>
+  </section>
+  <section class="shots" aria-label="Video edits">
+    <figure><video muted loop playsinline preload="none" data-poster="{{r}}media/coins.webp" data-src="{{r}}media/coins.mp4" width="480" height="854" aria-label="Coins fall through a machine into two boxes marked interest and loan"></video><figcaption><h2>Coin machine</h2><p>For a reel about where your car payment really goes.</p></figcaption></figure>
+    <figure><video muted loop playsinline preload="none" data-poster="{{r}}media/edit2.webp" data-src="{{r}}media/edit2.mp4" width="480" height="854" aria-label="3D lettering turns around Garry in front of a grey car"></video><figcaption><h2>Letters around me</h2><p>The words are 3D, so they pass in front of me and behind me.</p></figcaption></figure>
+    <figure><video muted loop playsinline preload="none" data-poster="{{r}}media/edit1.webp" data-src="{{r}}media/edit1.mp4" width="480" height="854" aria-label="Garry on the lot as big 3D letters drop in behind, then a muddy car is wiped clean"></video><figcaption><h2>Mud, then clean</h2><p>For a reel about washing your car before you trade it in.</p></figcaption></figure>
+    <figure><video muted loop playsinline preload="none" data-poster="{{r}}media/edit3.webp" data-src="{{r}}media/edit3.mp4" width="480" height="854" aria-label="Hand-drawn lettering over Garry and a grey car"></video><figcaption><h2>Drawn on top</h2><p>Hand-drawn letters over a normal shot.</p></figcaption></figure>
+  </section>
+  <p class="band thin links"><a href="https://www.instagram.com/garrychauhann/" target="_blank" rel="noopener">Watch the full reels on Instagram</a></p>
+
+  <section class="band sites">
+    <h2>Websites</h2>
+    <div class="rows">
+      <div><h3>This one</h3><p>A 3D Jeep, a sky that gets dark while you scroll, and forms that write the message for you. <a href="{{r}}play/">Play with the Jeep.</a></p></div>
+      <div><h3>My customer app</h3><p>I built an app to keep track of my customers. It's private, so I can't show it here.</p></div>
+    </div>
+  </section>
+
+  <section class="band want">
+    <h2>Want one?</h2>
+    <p class="lead">Tell me what you have in your head. It can be half an idea.</p>
+    <form id="workform" novalidate>
+      <div class="chips" id="kinds" role="group" aria-label="What do you need?"></div>
+      <label class="field" for="idea2"><span>What should it do?</span><textarea id="idea2" rows="3" maxlength="900" placeholder="A site for my shop. A reel for my car."></textarea></label>
+      <label class="field" for="yourname"><span>Your name</span><input id="yourname" autocomplete="name" maxlength="60"></label>
+      <div class="row"><button class="btn" data-via="whatsapp">Send on WhatsApp</button><button class="btn clear" data-via="sms">Send as a text</button></div>
+      <p class="status" id="sendstatus" role="status"></p>
+    </form>
+  </section>
+  <!--#next play,find-->
+</main>
+<!--#foot-->
+<script type="module" src="/src/page.js"></script>
+</body>
+</html>
