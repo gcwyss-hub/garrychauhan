@@ -13,7 +13,7 @@ export function bringList(ids = []) {
   const has = i => ids.includes(i), out = ["Your driver's licence", 'Something with your address on it', 'Your bank details for the payments']
   if (has('own')) out.push('Your last tax papers and recent bank statements')
   else if (has('newjob')) out.push('Your job letter, with your pay and start date', 'Any pay stubs you have so far')
-  else out.push('Your two or three latest pay stubs')
+  else out.push('Your last 3 pay stubs')
   if (has('permit')) out.push('Your work permit, so we can see how long it runs')
   if (has('student')) out.push('Your study permit, if you have one, and your school letter')
   if (has('badcredit')) out.push('Proof of anything you already paid off')

@@ -1,9 +1,10 @@
-// The parts every page shares, filled in when the site is built. In a page: <!--#head {...}-->, <!--#top-->, <!--#foot-->, <!--#tiles-->, <!--#next a,b-->, <!--#faq-->, <!--#idea-->, <!--#bring-->
+// The parts every page shares, filled in when the site is built. In a page: <!--#head {...}-->, <!--#top-->, <!--#foot-->, <!--#tiles-->, <!--#next a,b-->, <!--#faq-->, <!--#idea-->, <!--#bring-->, <!--#consent-->
 import { createHash } from 'node:crypto'
 import { PAGES, PARTS } from './src/lib/pages.js'
 import { FAQ, GROUPS } from './src/lib/faq.js'
 import { BLANKS, FIRST, words, firstIdea } from './src/lib/match.js'
 import { bringList } from './src/lib/bring.js'
+import { SIGN_TEXT } from './src/lib/consent.js'
 const SITE = 'https://gcwyss-hub.github.io/garrychauhan/'
 const esc = s => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
 
@@ -84,6 +85,7 @@ export function siteParts() {
         .replace('<!--#foot-->', () => foot(r))
         .replace('<!--#faq-->', faq)
         .replace('<!--#idea-->', () => firstIdea(FIRST).map(t => `<p>${esc(t)}</p>`).join(''))
+        .replace('<!--#consent-->', () => SIGN_TEXT.map(p => { const t = esc(p.t).replace(/\d{3}-\d{3}-\d{4}/, '<span>$&</span>'); return p.bold ? `<p><b>${t}</b></p>` : `<p>${t}</p>` }).join(''))
         .replace('<!--#bring-->', () => bringList().map(t => `<li>${esc(t)}</li>`).join(''))
         .replace(/(<span data-blank="(\w+)"[^>]*>)<\/span>/g, (_, tag, k) => `${tag}<span class="blank">${esc(words(k, FIRST[k]))}</span></span>`)
         .replaceAll('{{r}}', r).replace('<html lang="en-CA">', '<html lang="en-CA" class="no3d">')

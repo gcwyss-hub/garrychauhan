@@ -25,21 +25,22 @@ export const sinText = v => digits(v).slice(0, 9).replace(/(\d{3})(?=\d)/g, '$1 
 const phone = v => { const d = digits(v); return d.length === 11 && d[0] === '1' ? d.slice(1) : d }
 export const phoneText = v => phone(v).replace(/^(\d{3})(\d{3})(\d{4})$/, '$1-$2-$3')
 export const postalText = v => t(v).toUpperCase().replace(/[^A-Z\d]/g, '').replace(/^(.{3})(.+)$/, '$1 $2')
-/** { y, m, d } when it is a real day for someone between 16 and 110, otherwise null */
+/** { y, m, d } when it is a real day for someone between 19 (an adult in BC) and 110, otherwise null */
 export function birthday(d, m, y, now = new Date()) {
   const [D, Mo, Y] = [d, m, y].map(v => (/^\d+$/.test(t(v)) ? +t(v) : NaN)), day = new Date(Y, Mo - 1, D)
   if (!(Y > 1900) || day.getFullYear() !== Y || day.getMonth() !== Mo - 1 || day.getDate() !== D) return null
   const age = now.getFullYear() - Y - (now < new Date(now.getFullYear(), Mo - 1, D) ? 1 : 0)
-  return age >= 16 && age <= 110 ? { y: Y, m: Mo, d: D } : null
+  return age >= 19 && age <= 110 ? { y: Y, m: Mo, d: D } : null
 }
 
 /** What still has to be fixed, in page order: [[id of the box, what to say]] */
 export function problems(a, now) {
   const out = [], need = (id, good, why) => { if (!good) out.push([id, why]) }
-  const words = (id, why) => { need(id, t(a[id]), why); if (t(a[id]) && !writable(a[id])) out.push([id, 'Please use English letters here, like on your licence.']) }
+  const letters = v => /\p{L}/u.test(t(v))
+  const words = (id, why) => { if (id === 'fullname' ? !letters(a[id]) : !t(a[id])) out.push([id, why]); else if (!writable(a[id])) out.push([id, 'Please use English letters here, like on your licence.']) }
   const home = months(a.homeyears, a.homemonths), job = months(a.jobyears, a.jobmonths)
   words('fullname', 'Type your full name.')
-  need('bday', birthday(a.bday, a.bmonth, a.byear, now), 'Check your date of birth.')
+  need('bday', birthday(a.bday, a.bmonth, a.byear, now), "Check your date of birth. If you're under 19, message me first.")
   need('cell', phone(a.cell).length === 10, 'Add your cell number with the area code.')
   need('email', /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(t(a.email)), 'Check your email address.')
   need('sin', !t(a.sin) || goodSin(a.sin), "That SIN doesn't look right. Check it, or leave it empty.")
@@ -56,7 +57,9 @@ export function problems(a, now) {
   need('otheramount', !t(a.otheramount) || money(a.otheramount) !== null, 'Type this as a number, or leave it empty.')
   need('down', !t(a.down) || money(a.down) !== null, 'Type this as a number, or leave it empty.')
   for (const id of ['otherincome', 'vehicle']) need(id, writable(a[id]), 'Please use English letters here.')
-  need('agree', a.agree, 'Tick this so I can use your answers.')
+  if (!a.sign) need('sign', false, 'Sign in the box, or type your initials.')
+  else if (a.signday !== a.today) need('sign', false, 'You signed this on another day. Please sign again.')
+  else if (a.sign.initials) need('sign', letters(a.sign.initials) && writable(a.sign.initials), 'Please type your initials in English letters.')
   return out
 }
 
@@ -81,8 +84,9 @@ export function sections(a) {
   ]
 }
 
-/** What still has to come: licence = number of files, stubs = [{ pdf }] (one PDF can hold all three) */
-export function missing(licence, stubs) {
+/** What still has to come: licence = number of files, stubs = [{ pdf }] (one PDF can hold all three). Someone who works for themself has no pay stubs. */
+export function missing(licence, stubs, employer = '') {
+  if (/\bself[\s-]*emp|^\s*(my\s*)?self\s*$/i.test(employer)) return [!licence && "your driver's licence", !stubs.length && 'your last tax papers and bank statements'].filter(Boolean)
   const left = 3 - stubs.length
   return [!licence && "your driver's licence", !stubs.length ? 'your last 3 pay stubs' : left > 0 && !stubs.some(s => s.pdf) && `${left} more pay stub${left > 1 ? 's' : ''}`].filter(Boolean)
 }

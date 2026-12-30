@@ -289,17 +289,25 @@ fieldset .field span{font-size:14px}
 .cform [aria-invalid=true]{box-shadow:0 0 0 3px var(--yellow)}
 .why{color:var(--yellow);font-weight:500;font-size:16px;margin-top:7px}
 .field .why{margin-top:0}
-.agree+.why{margin-top:-8px}
 .paper{display:grid;gap:12px;justify-items:start}
 .paper>p{font-weight:500}
 .papers{list-style:none;margin:0;padding:0;display:grid;gap:8px;width:100%;max-width:440px}
 .papers:empty{display:none}
 .papers li{display:grid;grid-template-columns:52px 1fr auto;gap:14px;align-items:center}
 .papers img,.papers i{width:52px;height:52px;border-radius:10px;object-fit:cover;background:#fff;color:var(--ink);display:grid;place-items:center;font:600 14px/1 var(--ui)}
-.agree{display:grid;grid-template-columns:32px 1fr;gap:14px;align-items:start;margin-top:26px;cursor:pointer;max-width:38em}
-.agree input{appearance:none;-webkit-appearance:none;width:32px;height:32px;margin:0;border-radius:10px;background:#fff;display:grid;place-items:center;cursor:pointer}
-.agree input:checked{background:var(--yellow)}
-.agree input:checked::after{content:'';width:8px;height:15px;margin-top:-4px;border:solid var(--ink);border-width:0 3px 3px 0;transform:rotate(42deg)}
+.permit{display:grid;gap:12px;max-width:38em}
+.permit b{font-weight:700}
+.permit span{white-space:nowrap}
+.sign{display:grid;gap:12px;max-width:560px}
+.sign .row{margin:0;gap:4px 24px}
+.sign .link{padding-inline:0}
+.pad{position:relative;height:min(190px,50vh);border-radius:14px;background:#fff;color:var(--ink);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:crosshair;overflow:hidden}
+.pad[hidden]{display:none}
+.pad canvas{position:absolute;inset:0;width:100%;height:100%}
+.pad::after{content:'';position:absolute;left:18px;right:18px;bottom:44px;border-bottom:1px solid rgba(10,14,21,.35);pointer-events:none}
+.pad span{position:absolute;left:18px;top:calc(100% - 36px);line-height:1;color:#596273;font-size:16px;pointer-events:none}
+.pad.bad{box-shadow:0 0 0 3px var(--yellow)}
+.signing .dock{transform:translateY(150%)}
 #ready{margin-top:44px;max-width:640px;scroll-margin-top:24px}
 #ready>div:not(.row){display:grid;gap:14px}
 #ready [hidden]{display:none!important}
@@ -308,5 +316,5 @@ fieldset .field span{font-size:14px}
 .loan{background:var(--deep)}
 .loan .row{margin-top:26px}
 .loan .lead{margin-top:16px;max-width:23em}
-@media(forced-colors:active){.agree input{appearance:auto;-webkit-appearance:auto}.field select{border:1px solid}}
+@media(forced-colors:active){.field select,.pad{border:1px solid}.pad{forced-color-adjust:none}}
 @media(min-width:700px){.cform .drop{padding-top:28px}}

@@ -8,14 +8,15 @@
     <h1>Credit app</h1>
     <p class="lead">Need a loan for your car? Fill this in and send it to me. Have your licence and your last 3 pay stubs with you.</p>
     <ul class="plain">
-      <li>This website doesn't save or send what you type. It becomes one file on your own phone or computer, and you send that file to me.</li>
-      <li>This is not a credit check, and it doesn't promise a loan.</li>
+      <li>This is for getting you a car loan. I share it with the dealership and the lenders we apply to.</li>
+      <li>This website doesn't save or send what you type. It becomes a file on your own phone or computer, and you send it to me.</li>
+      <li>At the end you sign, so we can check your credit. Filling this in doesn't promise a loan.</li>
     </ul>
     <div class="inapp" id="inapp" hidden><p><b>Open this page in your normal browser first.</b> <span id="inappwhy"></span></p><button type="button" class="btn" id="copylink">Copy the link</button><p class="status" id="copystatus" role="status"></p></div>
   </section>
 
   <section class="band cform">
-    <form id="creditform" novalidate autocomplete="on">
+    <form id="creditform" novalidate autocomplete="on" spellcheck="false">
       <h2 class="small">You</h2>
       <div class="fields">
         <label class="field full" for="fullname"><span>Full legal name, like on your licence</span><input id="fullname" autocomplete="name" maxlength="80"></label>
@@ -59,7 +60,7 @@
       <h2 class="small">The car</h2>
       <div class="fields">
         <label class="field" for="vehicle"><span>Which one do you want?</span><input id="vehicle" maxlength="120" autocomplete="off" placeholder="Leave empty if you're just looking"></label>
-        <label class="field" for="down"><span>Down payment, if you know it</span><input id="down" inputmode="decimal" maxlength="12" autocomplete="off" placeholder="$"></label>
+        <label class="field" for="down"><span>Down payment, if you know it</span><input id="down" enterkeyhint="done" inputmode="decimal" maxlength="12" autocomplete="off" placeholder="$"></label>
       </div>
 
       <h2 class="small">Your papers</h2>
@@ -70,13 +71,22 @@
       </div>
       <div class="paper">
         <p>Last 3 pay stubs, photos or PDFs</p>
+        <p class="fine">Work for yourself? Send me your last tax papers and bank statements in our chat instead.</p>
         <ul class="papers" id="stubslist"></ul>
         <label class="btn clear file"><span>Add pay stubs</span><input type="file" id="stubs" accept="image/*,application/pdf" multiple></label>
       </div>
       <p class="status" id="paperstatus" role="status"></p>
       <p class="fine">Don't have them here? Send the rest without them. You can add them in our chat later.</p>
 
-      <label class="agree" for="agree"><input type="checkbox" id="agree"><span>What I wrote is true. Garry and <span data-dealer>Marine Chrysler</span> can use it to work on a car loan for me. This is not a yes to a credit check.</span></label>
+      <h2 class="small" id="permith">Your permission</h2>
+      <div class="permit" id="permit"><!--#consent--></div>
+      <fieldset class="sign" id="signbox" aria-describedby="permit"><legend>Sign here</legend>
+        <div class="pad" id="pad"><canvas role="img" aria-label="Box to sign in with your finger or mouse. You can also type your initials."></canvas><span id="padhint" aria-hidden="true">Use your finger</span></div>
+        <label class="field" for="initials" id="initialsbox" hidden><span>Your initials</span><input id="initials" maxlength="10" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+        <div class="row"><button type="button" class="link" id="signswap">Type my initials instead</button><button type="button" class="link" id="signclear" hidden>Clear it</button></div>
+        <p class="status" id="signstatus" role="status"></p>
+        <p class="signday">Date: <b id="signday"></b></p>
+      </fieldset>
       <div class="row"><button class="btn" id="make">Next: send it to Garry</button></div>
       <p class="status" id="sendstatus" role="status"></p>
     </form>
