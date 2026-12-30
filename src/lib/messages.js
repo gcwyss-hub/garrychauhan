@@ -105,6 +105,11 @@ export function techText({ name, note } = {}) {
   ])
 }
 
+// Only the name goes in this one. The answers are in the file, never in a link.
+export function creditText({ name } = {}) {
+  return join([hello(name), "I filled in your credit app. I'll send the file here next."])
+}
+
 // encodeURIComponent leaves ' ( ) * ! alone; encode them too so the link is safe anywhere
 const enc = (s) =>
   encodeURIComponent(whole(String(s ?? ''))).replace(/[!'()*]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase())

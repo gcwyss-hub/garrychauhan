@@ -2,7 +2,7 @@
 import { chromium } from 'playwright-core'
 import { mkdirSync } from 'node:fs'
 const [url, out, sizes, only] = process.argv.slice(2); mkdirSync(out, { recursive: true })
-const PAGES = only ? only.split(',') : ['find', 'buying', 'first-car', 'trade-in', 'work', 'play', 'questions', 'park']
+const PAGES = only ? only.split(',') : ['find', 'buying', 'first-car', 'trade-in', 'work', 'play', 'questions', 'park', 'credit']
 const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] })
 for (const size of sizes.split(',')) await Promise.all(PAGES.map(async id => {
   const [w, h] = size.split('x').map(Number), phone = w < 700, tag = `${id} ${size}`

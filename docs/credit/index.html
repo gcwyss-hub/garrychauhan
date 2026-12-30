@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en-CA" class="no3d">
+<head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-xXEmW6/4Y/JkgNfYdgCOSGDAokiEealG+zLl72gceuc='; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; media-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Credit app | Garry Chauhan</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Buying a car with a loan? Fill this in on your phone and send it to me on WhatsApp. Nothing is saved on this website.">
+<meta name="theme-color" content="#005399">
+<link rel="icon" href="../favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="canonical" href="https://gcwyss-hub.github.io/garrychauhan/credit/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Garry Chauhan">
+<meta property="og:title" content="Credit app | Garry Chauhan">
+<meta property="og:description" content="Buying a car with a loan? Fill this in on your phone and send it to me on WhatsApp. Nothing is saved on this website.">
+<meta property="og:url" content="https://gcwyss-hub.github.io/garrychauhan/credit/">
+<meta property="og:image" content="https://gcwyss-hub.github.io/garrychauhan/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Garry Chauhan pointing at the camera under a deep blue sky, with a black Jeep behind">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../assets/anton-latin-400-normal-BN8C3kLj.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="../assets/instrument-serif-latin-400-normal-BP8xaIMw.woff2">
+<script>document.documentElement.className = 'js'; addEventListener('error', function (e) { if (e.target && e.target.tagName === 'SCRIPT') document.documentElement.className = 'js no3d' }, true)</script>  <script type="module" crossorigin src="../assets/credit-DOgvfypx.js"></script>
+  <link rel="modulepreload" crossorigin href="../assets/common-CCwF9b0s.js">
+  <link rel="modulepreload" crossorigin href="../assets/send-BK9_QjQe.js">
+  <link rel="stylesheet" crossorigin href="../assets/common-CxVphCop.css">
+</head>
+<body class="sub" data-page="credit">
+<a class="skip" href="#main">Skip to the page</a>
+<header class="bar">
+  <a class="mark" href="../">Garry Chauhan</a>
+  <nav aria-label="Pages"><a href="../find/">Find your car</a><a href="../buying/">How buying works</a><a href="../first-car/">First car</a><a href="../trade-in/">Trade-ins</a><a href="../work/">My work</a><a href="../play/">Play with the Jeep</a><a href="../questions/">Questions</a></nav>
+  <button type="button" class="link" data-menu aria-haspopup="dialog">Menu</button>
+</header><dialog class="menu" id="menu" aria-label="All pages">
+  <button type="button" class="link close" id="menuclose">Close</button>
+  <nav aria-label="All pages"><a href="../">Home</a><a href="../find/">Find your car</a><a href="../buying/">How buying works</a><a href="../first-car/">First car</a><a href="../trade-in/">Trade-ins</a><a href="../work/">My work</a><a href="../play/">Play with the Jeep</a><a href="../park/">Park it</a><a href="../credit/" aria-current="page">Credit app</a><a href="../questions/">Questions</a><a href="../#book">Book a visit</a></nav>
+</dialog>
+<main id="main">
+  <section class="band ctop">
+    <h1>Credit app</h1>
+    <p class="lead">Need a loan for your car? Fill this in and send it to me. Have your licence and your last 3 pay stubs with you.</p>
+    <ul class="plain">
+      <li>This website doesn't save or send what you type. It becomes one file on your own phone or computer, and you send that file to me.</li>
+      <li>This is not a credit check, and it doesn't promise a loan.</li>
+    </ul>
+    <div class="inapp" id="inapp" hidden><p><b>Open this page in your normal browser first.</b> <span id="inappwhy"></span></p><button type="button" class="btn" id="copylink">Copy the link</button><p class="status" id="copystatus" role="status"></p></div>
+  </section>
+
+  <section class="band cform">
+    <form id="creditform" novalidate autocomplete="on">
+      <h2 class="small">You</h2>
+      <div class="fields">
+        <label class="field full" for="fullname"><span>Full legal name, like on your licence</span><input id="fullname" autocomplete="name" maxlength="80"></label>
+        <fieldset class="full" id="bdaybox"><legend>Date of birth</legend><div class="trio">
+          <label class="field" for="bday"><span>Day</span><input id="bday" inputmode="numeric" maxlength="2" autocomplete="bday-day"></label>
+          <label class="field" for="bmonth"><span>Month</span><select id="bmonth" autocomplete="bday-month"><option value="">Pick</option></select></label>
+          <label class="field" for="byear"><span>Year</span><input id="byear" inputmode="numeric" maxlength="4" autocomplete="bday-year"></label></div></fieldset>
+        <label class="field" for="cell"><span>Cell number</span><input id="cell" type="tel" autocomplete="tel" maxlength="20"></label>
+        <label class="field" for="email"><span>Email</span><input id="email" type="email" autocomplete="email" maxlength="120" autocapitalize="off" spellcheck="false"></label>
+        <label class="field full" for="sin"><span>SIN (you can leave this empty)</span><input id="sin" inputmode="numeric" autocomplete="off" maxlength="11" aria-describedby="sinwhy"></label>
+        <p class="fine full" id="sinwhy">Giving your SIN is your choice. It helps match you to the right credit file. You can also tell me in person.</p>
+      </div>
+
+      <h2 class="small">Where you live</h2>
+      <div class="fields">
+        <label class="field full" for="street"><span>Street address and unit</span><input id="street" autocomplete="street-address" maxlength="120"></label>
+        <label class="field" for="city"><span>City</span><input id="city" autocomplete="address-level2" maxlength="60"></label>
+        <div class="pair"><label class="field" for="province"><span>Province</span><select id="province" autocomplete="address-level1"></select></label>
+        <label class="field" for="postal"><span>Postal code</span><input id="postal" autocomplete="postal-code" maxlength="7" autocapitalize="characters" spellcheck="false"></label></div>
+        <fieldset class="full" id="homebox"><legend>Rent or own?</legend><div class="chips" id="home"></div></fieldset>
+        <label class="field drop" for="homepay"><span>Rent or mortgage a month</span><input id="homepay" inputmode="decimal" maxlength="12" autocomplete="off" placeholder="$"></label>
+        <fieldset id="homelong"><legend>How long have you lived there?</legend><div class="pair">
+          <label class="field" for="homeyears"><span>Years</span><input id="homeyears" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+          <label class="field" for="homemonths"><span>Months</span><input id="homemonths" inputmode="numeric" maxlength="3" autocomplete="off"></label></div></fieldset>
+        <label class="field full" for="homebefore" id="homebeforebox" hidden><span>Where did you live before that, and for how long?</span><textarea id="homebefore" rows="3" maxlength="500" placeholder="Go back 3 years in total"></textarea></label>
+      </div>
+
+      <h2 class="small">Your income</h2>
+      <div class="fields">
+        <label class="field" for="employer"><span>Employer</span><input id="employer" autocomplete="organization" maxlength="80" placeholder="Or type self-employed"></label>
+        <label class="field" for="jobtitle"><span>Job title</span><input id="jobtitle" autocomplete="organization-title" maxlength="80"></label>
+        <label class="field drop" for="income"><span>Income a month, before tax</span><input id="income" inputmode="decimal" maxlength="12" autocomplete="off" placeholder="$"></label>
+        <fieldset id="joblong"><legend>How long on the job?</legend><div class="pair">
+          <label class="field" for="jobyears"><span>Years</span><input id="jobyears" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+          <label class="field" for="jobmonths"><span>Months</span><input id="jobmonths" inputmode="numeric" maxlength="3" autocomplete="off"></label></div></fieldset>
+        <label class="field full" for="jobbefore" id="jobbeforebox" hidden><span>Where did you work before that, and for how long?</span><textarea id="jobbefore" rows="3" maxlength="500"></textarea></label>
+        <label class="field" for="otherincome"><span>Other income, if you have any</span><input id="otherincome" maxlength="120" autocomplete="off" placeholder="Child tax, pension, second job"></label>
+        <label class="field" for="otheramount"><span>How much is that a month?</span><input id="otheramount" inputmode="decimal" maxlength="12" autocomplete="off" placeholder="$"></label>
+      </div>
+
+      <h2 class="small">The car</h2>
+      <div class="fields">
+        <label class="field" for="vehicle"><span>Which one do you want?</span><input id="vehicle" maxlength="120" autocomplete="off" placeholder="Leave empty if you're just looking"></label>
+        <label class="field" for="down"><span>Down payment, if you know it</span><input id="down" inputmode="decimal" maxlength="12" autocomplete="off" placeholder="$"></label>
+      </div>
+
+      <h2 class="small">Your papers</h2>
+      <div class="paper">
+        <p>Driver's licence, front and back</p>
+        <ul class="papers" id="licencelist"></ul>
+        <label class="btn clear file"><span>Add licence</span><input type="file" id="licence" accept="image/*,application/pdf" multiple></label>
+      </div>
+      <div class="paper">
+        <p>Last 3 pay stubs, photos or PDFs</p>
+        <ul class="papers" id="stubslist"></ul>
+        <label class="btn clear file"><span>Add pay stubs</span><input type="file" id="stubs" accept="image/*,application/pdf" multiple></label>
+      </div>
+      <p class="status" id="paperstatus" role="status"></p>
+      <p class="fine">Don't have them here? Send the rest without them. You can add them in our chat later.</p>
+
+      <label class="agree" for="agree"><input type="checkbox" id="agree"><span>What I wrote is true. Garry and <span data-dealer>Marine Chrysler</span> can use it to work on a car loan for me. This is not a yes to a credit check.</span></label>
+      <div class="row"><button class="btn" id="make">Next: send it to Garry</button></div>
+      <p class="status" id="sendstatus" role="status"></p>
+    </form>
+
+    <div class="twostep" id="ready" tabindex="-1" role="group" aria-labelledby="readyh" hidden>
+      <h2 class="small" id="readyh">Your file is ready. Now send it to me.</h2>
+      <p id="missing" hidden></p>
+      <p><b>1. Open my chat</b> and press send on the message.</p>
+      <div class="row"><a class="btn" id="openchat" target="_blank" rel="noopener" href="https://wa.me/12368634207">Open WhatsApp</a></div>
+      <div id="shareit"><p><b>2. Come back here</b> and send the file to the same chat.</p><div class="row"><button type="button" class="btn" id="sharefile">Send the file</button><button type="button" class="link" data-save>Save it instead</button></div></div>
+      <div id="saveit"><p><b>2. Save the file</b> and add it in that chat.</p><div class="row"><button type="button" class="btn" data-save>Save the file</button></div></div>
+      <p class="fine">Please use WhatsApp for this, not a text or an email. WhatsApp chats are encrypted from your phone to mine. If you don't have it, save the file and show me when we meet.</p>
+      <p class="status" id="sharestatus" role="status"></p>
+      <button type="button" class="link" id="clear">Clear everything on this page</button>
+    </div>
+  </section>
+  <section class="nextup" aria-label="More pages"><div class="tiles pair"><a class="tile" href="../first-car/"><img loading="lazy" src="../img/tile-first.webp" width="720" height="960" alt="" style="object-position:50% 9%"><span><b>First car?</b><i>Or new in Canada. Start here.</i></span></a><a class="tile" href="../buying/"><img loading="lazy" src="../img/tile-buying.webp" width="720" height="960" alt="" style="object-position:50% 12%"><span><b>How buying works</b><i>From your first message to the keys.</i></span></a></div></section>
+</main>
+<footer>
+  <p class="big"><a href="tel:+12368634207" data-tel>236-863-4207</a></p>
+  <p class="links"><a href="https://wa.me/12368634207" target="_blank" rel="noopener">WhatsApp</a><a href="https://www.instagram.com/garrychauhann/" target="_blank" rel="noopener">Instagram</a><a href="../#book">Book a visit</a><a href="../credit/">Credit app</a></p>
+  <p class="legal">I sell cars for <span data-dealerlegal>Marine Chrysler Dodge Jeep Ltd., Dealer #9121</span>. This is my personal site, not the official dealership website.</p>
+  <p class="fine">3D Jeep: <a href="https://sketchfab.com/3d-models/jeep-compass-2022-lowpoly-e4087350c4d84d8391de09b405c96488" target="_blank" rel="noopener">"Jeep Compass 2022 Lowpoly" by Davidson</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, changed by me. <a href="../licenses.txt">All credits and licences</a>.</p>
+</footer>
+<nav class="dock up" id="dock" aria-label="Contact Garry">
+  <button type="button" data-menu aria-haspopup="dialog">Menu</button>
+  <a href="tel:+12368634207" data-tel-href>Call</a>
+  <a href="https://wa.me/12368634207" target="_blank" rel="noopener">WhatsApp</a>
+  <a class="on" href="../#book">Book</a>
+</nav>
+<noscript><p class="nojs">Call or text me at 236-863-4207. The tools on this page need JavaScript.</p></noscript>
+</body>
+</html>

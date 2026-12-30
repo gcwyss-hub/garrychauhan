@@ -99,7 +99,7 @@ const menu = async () => {
     ok(`page /${id}`, r.title && r.desc > 40 && r.og?.startsWith('https://') && r.h1 === 1 && !r.noalt && !r.broken.length && !r.ids.length, JSON.stringify({ ...r, links: 0 }))
     for (const h of r.links) if (h.startsWith(url)) { const u = new URL(h), path = u.href.slice(url.length).split(/[?#]/)[0].replace(/\/$/, ''); if (path && !path.includes('.')) queue.push(path); if (u.hash && !path) { const e = await q.evaluate(x => !!document.querySelector(x), u.hash).catch(() => false); if (!id && !e) ok('anchor ' + u.hash, false) } }
     await q.close() }
-  ok('every page is reachable from the front', seen.size === 9, [...seen].join(' '))
+  ok('every page is reachable from the front', seen.size === 10, [...seen].join(' '))
 }
 await Promise.all([menu, find, buying, first, trade, work, questions, play].map(f => f().catch(e => ok(f.name, false, e.message.slice(0, 300)))))
 console.log(bad ? `${bad} FAILED` : 'all ok', `(${left} outside requests blocked)`); await b.close(); process.exit(bad ? 1 : 0)

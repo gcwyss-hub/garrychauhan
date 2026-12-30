@@ -1,4 +1,5 @@
 // The parts every page shares, filled in when the site is built. In a page: <!--#head {...}-->, <!--#top-->, <!--#foot-->, <!--#tiles-->, <!--#next a,b-->, <!--#faq-->, <!--#idea-->, <!--#bring-->
+import { createHash } from 'node:crypto'
 import { PAGES, PARTS } from './src/lib/pages.js'
 import { FAQ, GROUPS } from './src/lib/faq.js'
 import { BLANKS, FIRST, words, firstIdea } from './src/lib/match.js'
@@ -6,7 +7,10 @@ import { bringList } from './src/lib/bring.js'
 const SITE = 'https://gcwyss-hub.github.io/garrychauhan/'
 const esc = s => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
 
-const head = ({ title, desc, path, theme = '#005399' }) => `<meta charset="utf-8">
+// strict: for the page with private answers. The browser itself then refuses to send anything to another website.
+const START = "document.documentElement.className = 'js'; addEventListener('error', function (e) { if (e.target && e.target.tagName === 'SCRIPT') document.documentElement.className = 'js no3d' }, true)"
+const RULES = `default-src 'none'; script-src 'self' 'sha256-${createHash('sha256').update(START).digest('base64')}'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; media-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'`
+const head = ({ title, desc, path, theme = '#005399', strict }) => `<meta charset="utf-8">${strict ? `\n<meta http-equiv="Content-Security-Policy" content="${RULES}">\n<meta name="referrer" content="no-referrer">` : ''}
 <title>${esc(title)}</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="${esc(desc)}">
@@ -26,7 +30,7 @@ const head = ({ title, desc, path, theme = '#005399' }) => `<meta charset="utf-8
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource/anton/files/anton-latin-400-normal.woff2">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2">
-<script>document.documentElement.className = 'js'; addEventListener('error', function (e) { if (e.target && e.target.tagName === 'SCRIPT') document.documentElement.className = 'js no3d' }, true)</script>`
+<script>${START}</script>`
 
 const links = (r, here, all) => PAGES.filter(p => all || !p.extra).map(p => `<a href="${r}${p.id}/"${p.id === here ? ' aria-current="page"' : ''}>${p.menu}</a>`).join('')
 
@@ -56,7 +60,7 @@ const next = (r, ids) => `<section class="nextup" aria-label="More pages"><div c
 
 const foot = r => `<footer>
   <p class="big"><a href="tel:+12368634207" data-tel>236-863-4207</a></p>
-  <p class="links"><a href="https://wa.me/12368634207" target="_blank" rel="noopener">WhatsApp</a><a href="https://www.instagram.com/garrychauhann/" target="_blank" rel="noopener">Instagram</a><a href="${r}#book">Book a visit</a></p>
+  <p class="links"><a href="https://wa.me/12368634207" target="_blank" rel="noopener">WhatsApp</a><a href="https://www.instagram.com/garrychauhann/" target="_blank" rel="noopener">Instagram</a><a href="${r}#book">Book a visit</a><a href="${r}credit/">Credit app</a></p>
   <p class="legal">I sell cars for <span data-dealerlegal>Marine Chrysler Dodge Jeep Ltd., Dealer #9121</span>. This is my personal site, not the official dealership website.</p>
   <p class="fine">3D Jeep: <a href="https://sketchfab.com/3d-models/jeep-compass-2022-lowpoly-e4087350c4d84d8391de09b405c96488" target="_blank" rel="noopener">"Jeep Compass 2022 Lowpoly" by Davidson</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, changed by me. <a href="${r}licenses.txt">All credits and licences</a>.</p>
 </footer>

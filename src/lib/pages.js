@@ -7,6 +7,7 @@ export const PAGES = [
   { id: 'work', menu: 'My work', tile: 'My work', line: 'Edits, websites and random things.', img: 'tile-work', at: 42 },
   { id: 'play', menu: 'Play with the Jeep', tile: 'Play with it', line: 'Spin it, paint it, turn the sun down.', img: 'tile-play', at: 44 },
   { id: 'park', menu: 'Park it', tile: 'Park it', line: 'One spot, one Jeep. How fast are you?', img: 'tile-park', at: 50, extra: true },
+  { id: 'credit', menu: 'Credit app', tile: 'Credit app', line: 'Fill it in and send it to me.', img: 'tile-first', at: 9, extra: true },
   { id: 'questions', menu: 'Questions', tile: 'Questions', line: 'Short answers, in plain words.', img: 'tile-questions', at: 9 },
 ]
 

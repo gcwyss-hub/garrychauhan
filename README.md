@@ -10,7 +10,7 @@ npm run dev
 npm run build
 ```
 
-There is one front page and eight more: `find`, `buying`, `first-car`, `trade-in`, `work`, `play`, `park` and `questions`. The parts they share (menu, footer, links) are in `site-parts.js`, and the list of pages is in `src/lib/pages.js`.
+There is one front page and nine more: `find`, `buying`, `first-car`, `trade-in`, `work`, `play`, `park`, `credit` and `questions`. The parts they share (menu, footer, links) are in `site-parts.js`, and the list of pages is in `src/lib/pages.js`.
 
 My details (phone, dealership, hours) are all in `src/config.js`.
 
