@@ -127,7 +127,7 @@ $('#sharefile').addEventListener('click', async () => {
 $$('[data-save]').forEach(b => b.addEventListener('click', () => {
   if (!files) return
   urls.forEach(u => URL.revokeObjectURL(u)); urls = []
-  files.forEach((f, i) => setTimeout(() => { const u = URL.createObjectURL(f); urls.push(u); const a = el('a', { href: u, download: f.name }); document.body.append(a); a.click(); a.remove() }, i * 350))
+  files.forEach((f, i) => setTimeout(() => { const u = URL.createObjectURL(f); urls.push(u); const a = el('a', { href: u, download: f.name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000) }, i * 350))
   typed = false; say('#sharestatus', files.length > 1 ? `Saved. Add all ${files.length} files in my chat, then delete them if this is not your own phone or computer.` : 'Saved. Add it in my chat, then delete it if this is not your own phone or computer.')
 }))
 function clear() {
@@ -141,6 +141,25 @@ addEventListener('pageshow', () => { if (!typed) clear() })
 // Safari empties the private boxes when someone looks at another page and comes back. This way they come back as they were.
 addEventListener('pagehide', () => $$('#creditform input:not([type=file])').forEach(i => { i.defaultValue = i.value }))
 addEventListener('beforeunload', e => { if (typed) { e.preventDefault(); e.returnValue = '' } })
+
+/* ---------- a shared phone or computer: clear the private answers if the page is left or sits open ---------- */
+// On your own phone this almost never happens, and you can fill it in again. On a loaner tablet or a family computer it stops the next person from reading your answers.
+const IDLE_MS = 5 * 60 * 1000, AWAY_MS = 2 * 60 * 1000
+let idleTimer = 0, awayAt = 0
+const hasData = () => typed || !!files
+function autoClear() {
+  if (!hasData()) return
+  clear()
+  say('#sendstatus', 'I cleared your answers because the page was left open for a while, so your details stay private on a shared phone or computer. You can fill it in again whenever you like.')
+}
+const keepAwake = () => { clearTimeout(idleTimer); if (hasData()) idleTimer = setTimeout(autoClear, IDLE_MS) }
+document.addEventListener('pointerdown', keepAwake, true)
+document.addEventListener('keydown', keepAwake, true)
+form.addEventListener('input', keepAwake)
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) awayAt = Date.now()
+  else if (awayAt && Date.now() - awayAt > AWAY_MS) autoClear()
+})
 
 /* ---------- the small browsers inside other apps lose the page and can't save files ---------- */
 const ua = navigator.userAgent
