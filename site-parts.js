@@ -6,12 +6,35 @@ import { BLANKS, FIRST, words, firstIdea } from './src/lib/match.js'
 import { bringList } from './src/lib/bring.js'
 import { SIGN_TEXT } from './src/lib/consent.js'
 const SITE = 'https://gcwyss-hub.github.io/garrychauhan/'
-const esc = s => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
+const esc = s => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/'/g, '&#39;')
 
-// strict: for the page with private answers. The browser itself then refuses to send anything to another website.
-const START = "document.documentElement.className = 'js'; addEventListener('error', function (e) { if (e.target && e.target.tagName === 'SCRIPT') document.documentElement.className = 'js no3d' }, true)"
-const RULES = `default-src 'none'; script-src 'self' 'sha256-${createHash('sha256').update(START).digest('base64')}'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; media-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'`
-const head = ({ title, desc, path, theme = '#005399', strict }) => `<meta charset="utf-8">${strict ? `\n<meta http-equiv="Content-Security-Policy" content="${RULES}">\n<meta name="referrer" content="no-referrer">` : ''}
+// The tiny scripts that run before anything else. Their exact text is hashed into the rules below, so the
+// browser runs only these and nothing slipped in. Change the text and the hash follows by itself.
+// Both begin by leaving a frame: GitHub Pages can't send X-Frame-Options, so the page refuses to be embedded here.
+const FRAMEBUST = "try{if(top!==self)top.location=location.href}catch(e){}"
+const START = FRAMEBUST + " document.documentElement.className = 'js'; addEventListener('error', function (e) { if (e.target && e.target.tagName === 'SCRIPT') document.documentElement.className = 'js no3d' }, true)"
+// The home page opens in the dark with a start button, so it has a little more. (Kept in step with <!--#startscript--> in index.html.)
+const HOME_START = FRAMEBUST + `
+document.documentElement.className = 'js'
+// a script that never arrives: show the page without 3D, not a dead start button
+addEventListener('error', function (e) { if (e.target && e.target.tagName === 'SCRIPT') document.documentElement.className = 'js no3d' }, true)
+// The first visit opens in the dark with a start button. Skipped for links to a section, calm-motion settings and data saving.
+try {
+  if (!location.hash && !/[?&]no3d/.test(location.search) && !sessionStorage.started && !matchMedia('(prefers-reduced-motion: reduce)').matches && !(navigator.connection || {}).saveData) {
+    document.documentElement.className = 'js dim'
+    setTimeout(function () { if (!window.garryReady) document.documentElement.classList.remove('dim') }, 7000)
+  }
+} catch (e) {}
+`
+const sha = s => `'sha256-${createHash('sha256').update(s).digest('base64')}'`
+// strict: the credit page with private answers. It may reach nothing off-site at all, so nothing typed can leak out.
+// site: every other page. It also needs the Vancouver weather it reads, and either of the two inline scripts above.
+// If the photo inbox (apps-script/Code.gs) is ever turned on, add its https address to connect-src on the site rules.
+const RULES = `default-src 'none'; script-src 'self' ${sha(START)}; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; media-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'`
+const SITE_RULES = `default-src 'none'; script-src 'self' ${sha(START)} ${sha(HOME_START)}; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; media-src 'self' blob:; connect-src 'self' https://api.weather.gc.ca; form-action 'none'; base-uri 'none'`
+const csp = strict => `<meta http-equiv="Content-Security-Policy" content="${strict ? RULES : SITE_RULES}">\n<meta name="referrer" content="no-referrer">`
+const head = ({ title, desc, path, theme = '#005399', strict }) => `<meta charset="utf-8">
+${csp(strict)}
 <title>${esc(title)}</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="${esc(desc)}">
@@ -77,6 +100,8 @@ export function siteParts() {
       const here = (ctx.path || '').replace(/^\//, '').replace(/index\.html$/, '').replace(/\/$/, ''), r = here ? '../' : ''
       return html
         .replace(/<!--#head (\{[\s\S]*?\})-->/, (_, j) => head(JSON.parse(j)))
+        .replace('<!--#csp-->', () => csp(false))
+        .replace('<!--#startscript-->', () => `<script>${HOME_START}</script>`)
         .replace('<!--#top-->', () => top(r, here) + menu(r, here))
         .replace('<!--#menu-->', () => menu(r, here))
         .replace('<!--#tiles-->', () => tiles(r))

@@ -42,7 +42,8 @@ export function setupForms({ onAngle }) {
 function booking(name) {
   const REASONS = ['See a car', 'Test drive', 'Trade-in appraisal', 'Just talk it over', 'Website or video edit']
   // a link from another page can say what the visit is for: ?for=drive#book
-  const FOR = { drive: 1, appraisal: 2, talk: 3, site: 4 }, first = FOR[new URLSearchParams(location.search).get('for')] || 0
+  const FOR = { drive: 1, appraisal: 2, talk: 3, site: 4 }, forKey = new URLSearchParams(location.search).get('for')
+  const first = forKey && Object.prototype.hasOwnProperty.call(FOR, forKey) ? FOR[forKey] : 0 // never an inherited key like "constructor"
   const pick = { reason: REASONS[first], day: null, slot: null }
   let days = []
   const { hours } = config.dealer

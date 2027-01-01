@@ -41,8 +41,9 @@ export function kindOf(words = '') {
   if (/sun|clear|fair/.test(w)) return 'clear'
   return ''
 }
+const has = (obj, k) => Object.prototype.hasOwnProperty.call(obj, k) // never an inherited key like "toString"
 export function lookOf(kind, words = '') {
-  let [rain, wet, snow, grey] = LOOK[kind] || LOOK.clear
+  let [rain, wet, snow, grey] = has(LOOK, kind) ? LOOK[kind] : LOOK.clear
   if (/light/i.test(words)) { rain *= 0.65; snow *= 0.7 }
   if (/heavy/i.test(words)) { rain = Math.min(1, rain * 1.4); snow = Math.min(1, snow * 1.3) }
   // fog hides the far end of the lot, smoke and haze a little less, and those leave the ground dry
@@ -66,7 +67,7 @@ export function readFeed(json, now = new Date()) {
 // everything the page needs. ?weather=rain|snow|clear|cloud|fog|storm and ?time=21.5 let you see any of it on any day.
 export function outside(feed, now = new Date(), search = '') {
   const q = new URLSearchParams(search), sun = feed?.rise ? feed : sunTimes(now); let kind = feed?.kind || '', words = feed?.words || '', temp = feed ? feed.temp : NaN, day = dayAt(now, sun.rise, sun.set), forced = false
-  if (LOOK[q.get('weather')]) { kind = q.get('weather'); words = ''; forced = true }
+  if (has(LOOK, q.get('weather'))) { kind = q.get('weather'); words = ''; forced = true }
   if (q.get('time') && Number.isFinite(+q.get('time'))) { const s = sunTimes(now), h = clamp(+q.get('time'), 0, 24), local = d => { const [a, b] = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Vancouver', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(d).split(':'); return +a + b / 60 }; day = dayAt(h * 36e5, local(s.rise) * 36e5, local(s.set) * 36e5); forced = true }
   return { ...lookOf(kind, words), day, kind, line: forced ? '' : sentence(temp, kind, day > 0.45, words) }
 }

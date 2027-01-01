@@ -23,7 +23,7 @@ export async function park() {
   const spot = () => ({ x: TARGET.x, z: TARGET.z, done: car.done })
   function put() { s.set({ shot: 'park', day: .78, car: { ...car }, spot: spot(), view }) }
   put(); s.start(); if (s.lost) gone(LOST); else back()
-  getFeed().then(f => { const w = outside(f, new Date(), location.search); s.set({ rain: w.rain, wet: w.wet, snow: w.snow }) })
+  getFeed().then(f => { const w = outside(f, new Date(), location.search); s.set({ rain: w.rain, wet: w.wet, snow: w.snow }) }).catch(() => {})
   if (best()) $('#pbest').textContent = `Your best so far: ${secs(best())} seconds.`
 
   const covered = () => root.classList.contains('menuopen')

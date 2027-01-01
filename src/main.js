@@ -18,7 +18,9 @@ common()
 /* ---------- 3D scene and scrolling ---------- */
 const herowrap = $('.herowrap'), about = $('#about'), drive = $('#work'), photos = $('#photos'), look = $('#look'), book = $('#book'), askform = $('.askform')
 const apart = $('#apart'), lights = $('#lights'), lstage = $('#lstage'), partLinks = $$('.part'), me = $('#me'), dock = $('#dock'), steps = $$('.step')
-let sky = outside(null, new Date(), location.search), dayShown = sky.day // the sun is known right away, the weather comes a moment later
+// the sun is known right away, the weather comes a moment later. A bad query string can never blank the page.
+let sky; try { sky = outside(null, new Date(), location.search) } catch { sky = outside(null, new Date(), '') }
+let dayShown = sky.day
 let scene = null, nightAt = t => smooth(.5, .66, t), angle = 'front', mode = '', queued = false, vh = innerHeight
 
 const start = setupStart({ scene: () => scene, wake: () => { tellSky(); ask() } })
